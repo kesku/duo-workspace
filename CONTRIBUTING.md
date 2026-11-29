@@ -2,7 +2,7 @@
 
 Contributions use the [MIT license](LICENSE). Open an issue before a larger change; send small fixes as a pull request.
 
-Follow the [build guide](Documentation/Development.md) and run `Scripts/build.sh`. Set `DUO_TEST_DESTINATION` to an installed simulator for client tests. Check the affected fold and keyboard layouts when changing controls.
+Follow the [build guide](Documentation/Development.md) and run `Scripts/build.sh`. Set `DUO_TEST_DESTINATION` to an iPhone Duo running iOS 27.1 for client tests. Check the affected fold and keyboard layouts when changing controls.
 
 Edit `project.yml` and run `xcodegen generate` when adding files or changing targets. Put generated files in `.artifacts/` and signing credentials in `.secrets/`.
 

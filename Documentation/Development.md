@@ -1,6 +1,6 @@
 # Build and run
 
-Install Xcode 27.3 through `xcodes`. For simulator tests, install a matching iOS runtime. Editing targets also needs `xcodegen`.
+Install Xcode 27.3 through `xcodes`. For simulator tests, install the iOS 27.1 runtime and use an iPhone Duo. Editing targets also needs `xcodegen`.
 
 Set `DEVELOPER_DIR` to your Xcode installation, then build:
 
@@ -11,7 +11,7 @@ export DEVELOPER_DIR=/Applications/Xcode-27.3.0-Beta.app/Contents/Developer
 Scripts/build.sh
 ```
 
-The script tests the packages and builds both apps. To run client tests too, choose a device from `xcrun simctl list devices available` and set its identifier:
+The script tests the packages and builds both apps. For client tests, use only the iOS 27.1 iPhone Duo. Find its identifier with `xcrun simctl list devices available`.
 
 ```sh
 export DUO_TEST_DESTINATION='platform=iOS Simulator,id=<UUID>'
