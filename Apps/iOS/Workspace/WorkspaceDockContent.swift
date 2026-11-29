@@ -10,7 +10,6 @@ struct WorkspaceDockContent: View {
     let width: CGFloat
 
     var body: some View {
-        // Keep the hidden size to prevent the controls reflowing during reveal.
         ControlDeck(model: model, keyboard: $keyboard, keyboardFocused: $keyboardFocused,
                     showSession: showSession, hideControls: hideControls)
             .frame(width: width)

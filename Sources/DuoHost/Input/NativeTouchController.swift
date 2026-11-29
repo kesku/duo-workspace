@@ -13,7 +13,6 @@ protocol NativeTouchDevice: AnyObject {
     func stop() async
 }
 
-/// Accepts contacts only for the active, authorized display context.
 @MainActor
 final class NativeTouchController {
     static var isSupported: Bool { systemSupportFailure == nil }
@@ -137,7 +136,6 @@ final class NativeTouchController {
         guard allowed() else { retire(with: NativeTouchStatus(.unavailable, failure: .permission)); return }
         if hasContacts && now() - lastFrameTime > 0.7 {
             releaseContacts()
-            // A stalled sender must see the new context before it can resume.
             publish(NativeTouchStatus(.ready, contextID: UUID(), supportsEdgeGestures: true))
         }
     }

@@ -1,7 +1,6 @@
 #if DEBUG
 import AppKit
 
-/// Records input received by this test window only.
 @MainActor final class InputTestWindow {
     static let shared = InputTestWindow()
     private var window: NSWindow?

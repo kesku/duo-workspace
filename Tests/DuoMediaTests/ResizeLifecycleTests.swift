@@ -16,12 +16,13 @@ struct ResizeLifecycleTests {
                 createdStream = true
             }
         }
-        for _ in 0..<100 where continuation == nil { await Task.yield() }
+        try await waitUntil { continuation != nil }
         let waiting = try #require(continuation)
         var stopped = false
-        let firstStop = Task { await capture.stop(); stopped = true }
+        var stopEntered = false
+        let firstStop = Task { stopEntered = true; await capture.stop(); stopped = true }
         let secondStop = Task { await capture.stop() }
-        for _ in 0..<10 { await Task.yield() }
+        try await waitUntil { stopEntered }
         #expect(!stopped)
         waiting.resume()
         await firstStop.value; await secondStop.value

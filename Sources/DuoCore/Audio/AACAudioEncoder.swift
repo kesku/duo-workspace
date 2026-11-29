@@ -11,10 +11,10 @@ public final class AACAudioEncoder {
     public init(format: AVAudioFormat) throws {
         guard format.sampleRate == AudioStreamFormat.sampleRate, format.channelCount == AudioStreamFormat.channelCount,
               let output = AVAudioFormat(settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: AudioStreamFormat.sampleRate, AVNumberOfChannelsKey: AudioStreamFormat.channelCount, AVEncoderBitRateKey: 128_000]),
-              let converter = AVAudioConverter(from: format, to: output) else { throw WireError.invalidVideo }
+                AVSampleRateKey: AudioStreamFormat.sampleRate, AVNumberOfChannelsKey: AudioStreamFormat.channelCount, AVEncoderBitRateKey: AudioStreamFormat.bitRate]),
+              let converter = AVAudioConverter(from: format, to: output) else { throw AudioCodecError.invalidFormat }
         self.converter = converter
-        converter.bitRate = 128_000
+        converter.bitRate = AudioStreamFormat.bitRate
         converter.primeMethod = .none
     }
 
@@ -39,7 +39,7 @@ public final class AACAudioEncoder {
         for offset in 0..<Int(output.packetCount) {
             let packet = descriptions[offset]
             let count = Int(packet.mDataByteSize), start = Int(packet.mStartOffset)
-            guard count > 0, start >= 0, start + count <= Int(output.byteLength) else { throw WireError.invalidVideo }
+            guard count > 0, start >= 0, start + count <= Int(output.byteLength) else { throw AudioCodecError.invalidPacket }
             let frame = AudioFrame(stream: stream, index: index, time: nextTime ?? time,
                 cookie: converter.magicCookie ?? Data(), data: Data(bytes: output.data.advanced(by: start), count: count))
             guard frame.isValid else { throw WireError.oversized }

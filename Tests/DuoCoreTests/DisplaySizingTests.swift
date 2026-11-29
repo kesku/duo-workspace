@@ -37,7 +37,14 @@ struct DisplaySizingTests {
                 let desktop = try #require(sizing.desktop(shape: shape, viewportWidth: 951, viewportHeight: 669,
                     display: simulator, matchedDisplay: simulator.pixels))
                 #expect(desktop.isValid)
-                let ratio = shape.aspectRatio ?? 951.0 / 669
+                let ratio: Double
+                if shape == .automatic { ratio = 951.0 / 669 }
+                else {
+                    let advertised = shape.rawValue.split(separator: ":").compactMap { Double($0) }
+                    let numerator = try #require(advertised.first)
+                    let denominator = try #require(advertised.last)
+                    ratio = numerator / denominator
+                }
                 #expect(abs(Double(desktop.width) / Double(desktop.height) - ratio) < 0.015)
             }
         }

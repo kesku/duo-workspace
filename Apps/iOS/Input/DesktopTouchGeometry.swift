@@ -1,6 +1,5 @@
 import CoreGraphics
 
-/// Matches the centered aspect-fit video. Empty margins aren't Mac coordinates.
 enum DesktopTouchGeometry {
     static func imageRect(in bounds: CGRect, aspect: Double) -> CGRect? {
         guard bounds.width.isFinite, bounds.height.isFinite, bounds.minX.isFinite, bounds.minY.isFinite,

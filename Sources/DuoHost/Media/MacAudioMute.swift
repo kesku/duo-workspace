@@ -1,6 +1,5 @@
 import AppKit
 
-/// Restores only changes made by this session. Manual unmute takes precedence.
 @MainActor
 final class MacAudioMute: NSObject {
     private let hardware: any AudioOutputHardware
@@ -47,11 +46,10 @@ final class MacAudioMute: NSObject {
 
     private func restore() {
         guard let device = restoreDevice else { return }
-        // An output which the user already unmuted is no longer ours to change.
         guard let muted = hardware.muteState(of: device) else { failed = true; return }
         guard muted else { restoreDevice = nil; return }
         do { try hardware.setMute(false, on: device); restoreDevice = nil }
-        catch { failed = true } // Retain ownership so another stop can retry.
+        catch { failed = true }
     }
 
     private func hardwareChanged() {

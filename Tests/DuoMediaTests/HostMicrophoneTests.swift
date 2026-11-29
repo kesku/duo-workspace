@@ -35,7 +35,8 @@ struct HostMicrophoneTests {
         let writer = MicrophoneWriter()
         await writer.stop(generation: 10)
         do { try await writer.start(generation: 9); Issue.record("Stale generation started") }
-        catch { }
+        catch MicrophoneWriter.WriterError.stopped { }
+        catch { Issue.record("Expected stale-generation refusal, got \(error)") }
     }
 }
 

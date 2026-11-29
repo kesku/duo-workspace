@@ -3,6 +3,19 @@ import Testing
 @testable import DuoCore
 
 struct ConnectionPolicyTests {
+    @Test func pacedFileTransferLeavesRoomForInteractiveTraffic() {
+        var budget = TrafficBudget()
+        let interval = TransportTrafficPolicy.fileChunkInterval
+        #expect(interval.isFinite && interval > 0)
+        for chunk in 0..<10_000 {
+            let now = Double(chunk) * interval
+            let chunkAccepted = budget.consume(now: now)
+            let interactiveAccepted = budget.consume(now: now)
+            #expect(chunkAccepted)
+            #expect(interactiveAccepted)
+        }
+    }
+
     @Test func rejectsMalformedVideoBeforeDecoding() {
         #expect(H264AccessUnit(Data([0, 0, 0, 2, 0x65, 0x01]))?.isKeyframe == true)
         #expect(H264AccessUnit(Data([0, 0, 0, 2, 0x41, 0x01]))?.isKeyframe == false)

@@ -9,6 +9,7 @@ struct MicrophoneTests {
         let frame = MicrophoneFrame(stream: UUID(), index: 1, samples: data)
         #expect(frame.isValid && data.count == 16)
         let decoded = frame.floats()
+        #expect(decoded.count == values.count)
         for (value, expected) in zip(decoded, [Float(-1),-1,0,0.5,1,1,0,0]) {
             #expect(abs(value - expected) < 0.0001)
         }

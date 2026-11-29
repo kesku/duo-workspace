@@ -15,11 +15,7 @@ final class SessionModel {
     private(set) var supportsFileTransfer = false
     var canSendInput: Bool { canControl && hasVideo && state == .connected }
     private(set) var hasVideo = false
-    private(set) var frameAspect = 1.6
     private(set) var roundTripMilliseconds: Double?
-    private(set) var receivedFrames = 0
-    private(set) var streamWidth = 0
-    private(set) var streamHeight = 0
     private(set) var reconnectAttempt = 0
     var libraryError: String?
     var presentsSession = false
@@ -55,8 +51,7 @@ final class SessionModel {
     let audio: SessionAudio
     let microphone: SessionMicrophone
     let files = SessionFiles()
-    @ObservationIgnored let renderer = VideoRenderer()
-    @ObservationIgnored private let factory = VideoSampleFactory()
+    let video = SessionVideo()
     @ObservationIgnored private let credentials: any ClientCredentials
     @ObservationIgnored private var channel: SecureChannel?
     @ObservationIgnored private var healthTask: Task<Void, Never>?
@@ -129,7 +124,7 @@ final class SessionModel {
         closeTransport()
         state = reconnectAttempt > 0 ? .reconnecting : .connecting
         message = reconnectAttempt > 0 ? "Reconnecting to your Mac…" : "Connecting to your Mac…"
-        receivedFrames = 0
+        video.beginConnection()
         roundTripMilliseconds = nil
         needsPairing = false
         do {
@@ -294,10 +289,7 @@ final class SessionModel {
             case .videoConfiguration:
                 guard sessionAuthorized else { throw IdentityError.invalidIdentity }
                 let config = try JSONDecoder().decode(VideoConfiguration.self, from: packet.payload)
-                try factory.configure(config)
-                renderer.clear()
-                frameAspect = Double(config.width) / Double(config.height)
-                streamWidth = config.width; streamHeight = config.height
+                try video.configure(config)
             case .videoFrame, .timedVideoFrame:
                 guard sessionAuthorized else { throw IdentityError.invalidIdentity }
                 var data = packet.payload
@@ -305,8 +297,7 @@ final class SessionModel {
                     let frame = try TimedVideoFrame(encoded: data)
                     audio.noteVideoTime(frame.time); data = frame.data
                 }
-                renderer.enqueue(try factory.sample(data))
-                receivedFrames += 1
+                try video.enqueue(data)
                 if restoringCapture {
                     hasVideo = true
                     recoveryFrameReceived = true
@@ -426,7 +417,6 @@ final class SessionModel {
     private func closeTransport() {
         display.resetTransport()
         restoringCapture = false; recoveryFrameReceived = false
-        streamWidth = 0; streamHeight = 0
         retryTask?.cancel()
         healthTask?.cancel()
         input.releaseAll()
@@ -442,8 +432,7 @@ final class SessionModel {
         supportsAudio = false; audio.disconnect()
         microphone.disconnect()
         supportsFileTransfer = false; files.disconnect()
-        renderer.clear()
-        factory.reset()
+        video.disconnect()
     }
 
     private func errorMessage(_ error: Error) -> String {

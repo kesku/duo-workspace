@@ -40,26 +40,38 @@ struct NativeTouchDescriptorTests {
 
     @Test func fiveContactReportKeepsItsHIDLayout() {
         let descriptor = Array(NativeTouchDescriptor.descriptor())
-        var offset = 0, reportID: UInt8 = 0, size = 0, count = 0
+        var offset = 0, reportID: UInt8 = 0, size = 0, count = 0, usage = 0
         var inputBits: [UInt8: Int] = [:], featureBits: [UInt8: Int] = [:]
+        var featureUsages: [UInt8: Int] = [:], featureFlags: [UInt8: Int] = [:]
+        var collectionDepth = 0
         while offset < descriptor.count {
             let prefix = descriptor[offset]
             let length = [0, 1, 2, 4][Int(prefix & 3)]
             let payload = descriptor[(offset + 1)..<(offset + 1 + length)]
             let value = payload.enumerated().reduce(0) { $0 | Int($1.element) << ($1.offset * 8) }
             switch prefix & 0xfc {
+            case 0xa0: collectionDepth += 1
+            case 0xc0:
+                collectionDepth -= 1
+                #expect(collectionDepth >= 0)
+            case 0x08: usage = value
             case 0x74: size = value
             case 0x94: count = value
             case 0x84: reportID = UInt8(value)
             case 0x80: inputBits[reportID, default: 0] += size * count
-            case 0xb0: featureBits[reportID, default: 0] += size * count
+            case 0xb0:
+                featureBits[reportID, default: 0] += size * count
+                featureUsages[reportID] = usage
+                featureFlags[reportID] = value
             default: break
             }
             offset += 1 + length
         }
+        #expect(collectionDepth == 0)
         #expect(inputBits == [1: 248])
         #expect(featureBits == [2: 8])
-        #expect(Array(descriptor.suffix(11)) == [0x85, 0x02, 0x09, 0x55, 0x75, 0x08, 0x95, 0x01, 0xB1, 0x02, 0xC0])
+        #expect(featureUsages == [2: 0x55])
+        #expect(featureFlags == [2: 0x02])
     }
 
     private struct HIDInput: Equatable {

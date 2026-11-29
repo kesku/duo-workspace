@@ -40,8 +40,12 @@ struct MicrophoneClientTests {
         #expect(frames.first?.stream == stream && frames.first?.isValid == true)
         microphone.enabled = false
         #expect(!microphone.sending && capture.stops == 1)
-        capture.handler?(Data(repeating: 0, count: 1920), 0.2, {})
-        try await Task.sleep(for: .milliseconds(20))
+        let completion = PacketCompletion()
+        let handler = try #require(capture.handler)
+        handler(Data(repeating: 0, count: 1920), 0.2) {
+            Task { @MainActor in completion.received = true }
+        }
+        try await waitForClientState { completion.received }
         #expect(frames.count == 1)
     }
 
@@ -91,4 +95,8 @@ private final class FakeMicrophoneCapture: MicrophoneCapturing {
     var handler: MicrophonePacketHandler?
     @MainActor func start() { starts += 1 }
     @MainActor func stop() { stops += 1 }
+}
+
+@MainActor private final class PacketCompletion {
+    var received = false
 }

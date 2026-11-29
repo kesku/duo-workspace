@@ -29,16 +29,7 @@ public enum DesktopShape: String, CaseIterable, Sendable {
     }
 
     public var aspectRatio: Double? {
-        switch self {
-        case .automatic: nil
-        case .landscape16x10: 16.0 / 10
-        case .landscape16x9: 16.0 / 9
-        case .landscape4x3: 4.0 / 3
-        case .ultrawide: 21.0 / 9
-        case .portrait3x4: 3.0 / 4
-        case .portrait10x16: 10.0 / 16
-        case .portrait9x16: 9.0 / 16
-        case .square: 1
-        }
+        guard let size = fixedSize else { return nil }
+        return Double(size.width) / Double(size.height)
     }
 }

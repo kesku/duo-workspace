@@ -5,11 +5,11 @@ public final class AACAudioDecoder {
     private let converter: AVAudioConverter
 
     public init(cookie: Data) throws {
-        guard cookie.count <= 4096,
+        guard cookie.count <= AudioStreamFormat.maximumCookieBytes,
               let input = AVAudioFormat(settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: AudioStreamFormat.sampleRate, AVNumberOfChannelsKey: AudioStreamFormat.channelCount]),
               let output = AVAudioFormat(standardFormatWithSampleRate: AudioStreamFormat.sampleRate, channels: AudioStreamFormat.channelCount),
-              let converter = AVAudioConverter(from: input, to: output) else { throw WireError.invalidVideo }
+              let converter = AVAudioConverter(from: input, to: output) else { throw AudioCodecError.invalidFormat }
         self.converter = converter; format = output
         converter.magicCookie = cookie
         converter.primeMethod = .none

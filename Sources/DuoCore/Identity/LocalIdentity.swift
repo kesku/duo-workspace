@@ -46,7 +46,6 @@ public final class LocalIdentity: @unchecked Sendable {
 
     public static func identifier(_ pin: Data) -> String { pin.map { String(format: "%02x", $0) }.joined() }
 
-    /// Signs only local revocations with a domain-separated payload.
     /// Retains the OS key if Keychain locks.
     public func signRevocationRecord(_ payload: Data) throws -> Data {
         var key: SecKey?

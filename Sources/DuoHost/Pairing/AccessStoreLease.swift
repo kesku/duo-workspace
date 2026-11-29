@@ -2,7 +2,6 @@ import Foundation
 import Darwin
 import DuoCore
 
-/// Prevents concurrent hosts from overwriting device approval and revocation state.
 final class AccessStoreLease: @unchecked Sendable {
     private let descriptor: Int32
     private init(descriptor: Int32) { self.descriptor = descriptor }

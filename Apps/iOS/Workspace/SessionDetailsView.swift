@@ -54,8 +54,8 @@ struct SessionDetailsView: View {
                 }
                 Section("Connection") {
                     LabeledContent("Address", value: model.active?.address ?? "")
-                    if model.streamWidth > 0 {
-                        LabeledContent("Picture", value: "\(model.streamWidth) × \(model.streamHeight)")
+                    if model.video.width > 0 {
+                        LabeledContent("Picture", value: "\(model.video.width) × \(model.video.height)")
                         LabeledContent("Picture quality") { StreamQualityLabel(quality: model.display.quality) }
                         LabeledContent("Target bitrate", value: "\(model.display.quality.bitRate / 1_000_000) Mbps")
                         if model.display.qualityLimitedByHost {
@@ -80,7 +80,7 @@ struct SessionDetailsView: View {
                     if let milliseconds = model.roundTripMilliseconds {
                         LabeledContent("Round trip") { Text("\(milliseconds, format: .number.precision(.fractionLength(0))) ms") }
                     }
-                    SessionFrameCount(model: model)
+                    SessionFrameCount(video: model.video)
                     Text("Round trip measures a message’s journey to the Mac and back.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }

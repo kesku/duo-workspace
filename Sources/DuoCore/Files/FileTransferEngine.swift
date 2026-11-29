@@ -100,9 +100,7 @@ public final class FileTransferEngine {
             state = .finishing
             send?(.init(id: id, action: .finish, data: digest))
         } else {
-            // Stay below the transport's packet budget even on loopback. This
-            // also leaves main-actor time for interactive desktop controls.
-            let delay = 0.008 - (ProcessInfo.processInfo.systemUptime - lastChunkSent)
+            let delay = TransportTrafficPolicy.fileChunkInterval - (ProcessInfo.processInfo.systemUptime - lastChunkSent)
             if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
             guard self.id == id else { return }
             let data = try await source.read()

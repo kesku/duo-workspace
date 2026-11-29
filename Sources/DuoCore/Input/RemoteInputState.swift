@@ -7,8 +7,6 @@ public enum RemoteModifier: String, CaseIterable, Sendable {
     }
 }
 
-/// Touch controls retain a normalized pointer across layout changes. Modifiers
-/// are one-shot; a drag holds the button until Drop or an explicit cancellation.
 public struct RemoteInputState: Equatable, Sendable {
     public private(set) var x = 0.5
     public private(set) var y = 0.5

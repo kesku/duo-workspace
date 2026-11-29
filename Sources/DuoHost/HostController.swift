@@ -29,7 +29,7 @@ public final class HostController {
     @ObservationIgnored private var nativeTouchNegotiated = false
     @ObservationIgnored private lazy var nativeTouch = NativeTouchController(allowed: { [weak self] in
         guard let self, self.activeAllowsControl, self.canReceiveInput, AXIsProcessTrusted(),
-              let session = self.connections.values.first(where: { $0.channel === self.channel }),
+              let session = self.activeConnection,
               let pin = session.peerPin else { return false }
         return self.authorized(session) && self.access.approvedDevice(pin: pin)?.allowsControl == true
     })
@@ -223,8 +223,7 @@ public final class HostController {
             session.peerPin = pin
             session.purpose = request.purpose ?? .workspace
             if session.purpose == .files {
-                guard access.approvedDevice(pin: pin)?.allowsControl == true,
-                      connections.values.contains(where: { $0.channel === channel && $0.authorized && $0.peerPin == pin }) else {
+                guard hasControllingWorkspace(pin: pin) else {
                     finishAuthorization(session.id, result: AuthorizationResult(.denied, message: "Start a workspace with control access before transferring files.")); return
                 }
             }
@@ -334,6 +333,26 @@ public final class HostController {
         }
     }
 
+    private var activeConnection: HostConnection? {
+        guard let channel else { return nil }
+        return connection(for: channel)
+    }
+
+    private func connection(for transport: SecureChannel) -> HostConnection? {
+        connections.values.first { $0.channel === transport }
+    }
+
+    private func hasControllingWorkspace(pin: Data) -> Bool {
+        guard access.approvedDevice(pin: pin)?.allowsControl == true,
+              let activeConnection else { return false }
+        return activeConnection.authorized && activeConnection.peerPin == pin
+    }
+
+    private var mediaCapabilities: Capabilities {
+        Capabilities(canCapture: captureAllowed, canControl: inputAllowed && activeAllowsControl,
+                     canCreateDisplay: VirtualDisplayHandle.isAvailable, canPlayAudio: captureAllowed)
+    }
+
     private func authorized(_ session: HostConnection) -> Bool {
         guard session.authorized, let pin = session.peerPin else { return false }
         return access.approvedDevice(pin: pin) != nil
@@ -346,8 +365,7 @@ public final class HostController {
             session.channel.send(.authorization, object: result)
         } else if result.state == .approved {
             if session.purpose == .files {
-                guard let pin = session.peerPin, access.approvedDevice(pin: pin)?.allowsControl == true,
-                      connections.values.contains(where: { $0.channel === channel && $0.authorized && $0.peerPin == pin }),
+                guard let pin = session.peerPin, hasControllingWorkspace(pin: pin),
                       !connections.values.contains(where: { $0 !== session && $0.files != nil }) else {
                     session.channel.send(.authorization, object: AuthorizationResult(.busy, message: "A file connection is already open."))
                     closeConnection(id, gracefully: true); return
@@ -396,7 +414,7 @@ public final class HostController {
     }
 
     private func closeTransport(_ transport: SecureChannel, gracefully: Bool = false, reason: String = "session ended") {
-        guard let id = connections.first(where: { $0.value.channel === transport })?.key else { transport.cancel(); return }
+        guard let id = connection(for: transport)?.id else { transport.cancel(); return }
         closeConnection(id, gracefully: gracefully, reason: reason)
     }
 
@@ -426,8 +444,7 @@ public final class HostController {
         await cleanup?.value
         guard channel === transport else { return }
         refreshPermissions()
-        let capabilities = Capabilities(canCapture: captureAllowed, canControl: inputAllowed && activeAllowsControl,
-                                        canCreateDisplay: VirtualDisplayHandle.isAvailable, canPlayAudio: captureAllowed)
+        let capabilities = mediaCapabilities
         transport.send(.status, object: HostStatus(capabilities: capabilities, message: captureAllowed ? "Starting video" : "Allow screen recording on the Mac"))
         guard captureAllowed else { return }
         invalidatePipeline()
@@ -465,7 +482,7 @@ public final class HostController {
             guard pipelineIsCurrent(transport, generation: generation) else { return }
             status = hello.mode == .extend ? "Sharing temporary display" : "Sharing existing display"
             if let desktop { transport.send(.desktopState, object: DesktopState(revision: 0, desktop: desktop, ready: true, accepted: true, message: "Connected")) }
-            if let session = connections.values.first(where: { $0.channel === transport }) { startResizeWorker(session) }
+            if let session = connection(for: transport) { startResizeWorker(session) }
         } catch {
             guard pipelineIsCurrent(transport, generation: generation) else { return }
             let failure = CaptureFailure(error)
@@ -494,7 +511,7 @@ public final class HostController {
     private func startPipeline(displayID: CGDirectDisplayID, width: Int, height: Int, desktop: DesktopSize?,
                                transport: SecureChannel, generation: UInt64) async throws {
         guard pipelineIsCurrent(transport, generation: generation), !Task.isCancelled,
-              let session = connections.values.first(where: { $0.channel === transport }), authorized(session) else {
+              let session = connection(for: transport), authorized(session) else {
             throw CancellationError()
         }
         let configuration = HostMediaPipeline.Configuration(displayID: displayID, width: width, height: height,
@@ -554,7 +571,7 @@ public final class HostController {
                 activeResize = nil
                 continue
             }
-            session.reconfiguringUntil = ProcessInfo.processInfo.systemUptime + 8
+            session.renewReconfiguration()
             canReceiveInput = false; starting = true; input.releaseAll()
             nativeTouch.suspend()
             await nativeTouch.waitForRelease()
@@ -571,7 +588,7 @@ public final class HostController {
                 do { effective = try await applyDesktop(request.desktop, to: display) }
                 catch {
                     try Task.checkCancellation()
-                    session.reconfiguringUntil = ProcessInfo.processInfo.systemUptime + 8
+                    session.renewReconfiguration()
                     try await display.resize(width: previous.width, height: previous.height, scale: previous.scale)
                     effective = previous; accepted = false
                 }
@@ -598,7 +615,7 @@ public final class HostController {
                         captureFailed(failure, transport: session.channel, generation: generation)
                         return
                     }
-                    session.reconfiguringUntil = ProcessInfo.processInfo.systemUptime + 8
+                    session.renewReconfiguration()
                     invalidatePipeline(); generation = pipelineGeneration
                     await retirePipeline()
                     guard pipelineIsCurrent(session.channel, generation: generation), authorized(session), !Task.isCancelled else { return }
@@ -611,7 +628,7 @@ public final class HostController {
                                             desktop: previous, transport: session.channel, generation: generation)
                 }
                 guard pipelineIsCurrent(session.channel, generation: generation), authorized(session) else { return }
-                session.reconfiguringUntil = ProcessInfo.processInfo.systemUptime + 8
+                session.renewReconfiguration()
                 try await replayInput(session, generation: generation)
                 guard pipelineIsCurrent(session.channel, generation: generation), authorized(session) else { return }
                 session.reconfiguringUntil = nil; starting = false; canReceiveInput = true
@@ -636,7 +653,7 @@ public final class HostController {
 
     private func captureFailed(_ failure: CaptureFailure, transport: SecureChannel, generation: UInt64) {
         guard pipelineIsCurrent(transport, generation: generation),
-              let session = connections.values.first(where: { $0.channel === transport }), authorized(session) else { return }
+              let session = connection(for: transport), authorized(session) else { return }
         trace("capture failed generation=\(generation) domain=\(failure.domain) code=\(failure.code)")
         refreshPermissions()
         if !captureAllowed || failure.requiresUserAction {
@@ -647,7 +664,6 @@ public final class HostController {
             closeTransport(transport, reason: "capture failed"); status = failure.message
             return
         }
-        // A transient error must not mask lost permission or a terminal failure.
         guard failedCaptureGeneration != generation else { return }
         failedCaptureGeneration = generation
         if captureRecoveryTask != nil {
@@ -655,7 +671,6 @@ public final class HostController {
             return
         }
 
-        // Keep the requested size and wait for the old resize worker before recovery.
         if let activeResize, pendingResize.map({ $0.revision < activeResize.revision }) ?? true {
             pendingResize = activeResize
         }
@@ -665,7 +680,7 @@ public final class HostController {
         input.releaseAll(); deferredInput.removeAll()
         nativeTouch.suspend()
         canReceiveInput = false; starting = true
-        session.reconfiguringUntil = ProcessInfo.processInfo.systemUptime + 8
+        session.renewReconfiguration()
         status = "Restoring screen capture…"
         sendCaptureStatus(session, restarting: true)
         captureRecoveryTask = Task { [weak self, weak session] in
@@ -686,7 +701,7 @@ public final class HostController {
             invalidatePipeline()
             let generation = pipelineGeneration
             recoveryFailure = nil
-            session.reconfiguringUntil = ProcessInfo.processInfo.systemUptime + 8
+            session.renewReconfiguration()
             trace("capture restart display=\(activeDisplayID) generation=\(generation)")
             await retirePipeline()
             guard pipelineIsCurrent(session.channel, generation: generation), authorized(session), !Task.isCancelled else { return }
@@ -697,7 +712,6 @@ public final class HostController {
                     stop(); status = "Allow screen recording on the Mac, then start sharing."
                     return
                 }
-                // Restore the committed size before applying queued resizes.
                 if let virtual, let currentDesktop {
                     try await virtual.resize(width: currentDesktop.width, height: currentDesktop.height, scale: currentDesktop.scale)
                 }
@@ -740,8 +754,7 @@ public final class HostController {
     }
 
     private func sendCaptureStatus(_ session: HostConnection, restarting: Bool) {
-        session.channel.send(.status, object: HostStatus(capabilities: Capabilities(canCapture: captureAllowed,
-            canControl: inputAllowed && activeAllowsControl, canCreateDisplay: VirtualDisplayHandle.isAvailable, canPlayAudio: captureAllowed),
+        session.channel.send(.status, object: HostStatus(capabilities: mediaCapabilities,
             message: restarting ? "Restoring screen capture…" : "Connected", captureRestarting: restarting))
     }
 
@@ -760,10 +773,7 @@ public final class HostController {
             let events = deferredInput.take()
             if events.isEmpty { return }
             for event in events {
-                // Deliver queued text before releasing keys or changing its target.
-                if [.releaseAll, .leftDown, .rightClick].contains(event.kind) {
-                    try await input.waitForKeyboardDelivery()
-                }
+                try await input.prepareForReplay(event)
                 try Task.checkCancellation()
                 guard pipelineIsCurrent(session.channel, generation: generation), authorized(session),
                       activeAllowsControl, inputAllowed else { throw CancellationError() }
