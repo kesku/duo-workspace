@@ -19,10 +19,7 @@ struct AudioSection: View {
                     Toggle("Mute Mac while listening here", isOn: $audio.muteMac)
                         .disabled(!available || !audio.canMuteMac)
                         .accessibilityIdentifier("audio.muteMac")
-                    if audio.canMuteMac {
-                        Text("Restores changes made by Duo when audio stops or you disconnect.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    } else {
+                    if !audio.canMuteMac {
                         Text("Use the Mac's sound controls to mute this output.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }

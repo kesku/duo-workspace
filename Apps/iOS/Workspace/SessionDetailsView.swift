@@ -72,17 +72,11 @@ struct SessionDetailsView: View {
                     if let info = model.display.currentDisplayInfo {
                         let pixels = info.pixels(viewportWidth: info.pointWidth, viewportHeight: info.pointHeight) ?? info.pixels
                         LabeledContent("Display pixels", value: "\(pixels.width) × \(pixels.height)")
-                        #if targetEnvironment(simulator)
-                        Text("These are the simulator's display pixels. Physical devices report their own display size.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                        #endif
                     }
                     if let milliseconds = model.roundTripMilliseconds {
                         LabeledContent("Round trip") { Text("\(milliseconds, format: .number.precision(.fractionLength(0))) ms") }
                     }
                     SessionFrameCount(video: model.video)
-                    Text("Round trip measures a message’s journey to the Mac and back.")
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
 
             }

@@ -45,9 +45,9 @@ struct MacsView: View {
             }
             .confirmationDialog("Forget this Mac?", isPresented: $showsForget, titleVisibility: .visible) {
                 Button("Forget Mac", role: .destructive, action: forgetMac)
-            } message: { Text("Removes this saved Mac. To revoke this device’s access too, choose Revoke access on the Mac.") }
+            } message: { Text("Removes this saved Mac. To revoke this device's access too, choose Revoke access on the Mac.") }
             .onChange(of: model.libraryError) { _, message in errorMessage = message }
-            .alert("Couldn’t save changes", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            .alert("Couldn't save changes", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
         }
@@ -57,7 +57,7 @@ struct MacsView: View {
     private func forgetMac() {
         guard let host = forgetCandidate else { return }
         do { try model.library.remove(host); forgetCandidate = nil }
-        catch { errorMessage = "Couldn’t remove the saved Mac. Unlock this device and try again." }
+        catch { errorMessage = "Couldn't remove the saved Mac. Unlock this device and try again." }
     }
 }
 

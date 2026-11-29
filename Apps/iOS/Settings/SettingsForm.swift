@@ -32,7 +32,6 @@ struct SettingsForm: View {
                         Text("Workspace settings apply to Use as Display. Control Mac keeps your Mac's existing desktop size.")
                     } else {
                         Text("Automatic follows the workspace. Fixed shapes keep the Mac desktop size. Changes apply in Use as Display.")
-                        Text("More space and Match display make Mac text smaller. Match display uses this screen's native pixels; update a fixed match when you want to use another display's size.")
                     }
                 }
                 Section {
@@ -44,18 +43,18 @@ struct SettingsForm: View {
                     }
                 } header: { Text("Display") }
                 footer: {
-                    Text(inSession ? "Reconnect to apply picture quality. Maximum detail uses more bandwidth." : "Balanced is the default. Maximum detail sends more source pixels and uses more bandwidth.")
+                    Text(inSession ? "Reconnect to apply picture quality. Maximum detail uses more bandwidth." : "Maximum detail uses more bandwidth.")
                 }
                 InputSettingsSection(settings: settings, nativeTouch: nativeTouch, retryNativeTouch: retryNativeTouch)
                 Section {
                     Toggle("Reconnect automatically", isOn: $settings.automaticReconnect)
                     Toggle("Keep screen awake", isOn: $settings.keepAwake)
                 } header: { Text("Connection") }
-                footer: { Text("Reconnect tries up to three times. Keep awake prevents screen sleep while the workspace is open.") }
+                footer: { Text("Reconnect tries up to three times. The screen stays awake only while a workspace is open.") }
                 Section {
                     NavigationLink("Keyboard & gestures") { InputGuideView(settings: settings) }
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development")
-                    Text("Your Mac must approve this device before it can connect. Revoke access in Duo Workspace Host on the Mac.")
+                    Text("Revoke this device's access in Duo Workspace Host on the Mac.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } header: { Text("About") }
             }

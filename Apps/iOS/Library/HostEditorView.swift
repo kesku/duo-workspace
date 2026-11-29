@@ -42,7 +42,7 @@ struct HostEditorView: View {
                         TextField("Hostname or IP address", text: $address)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                             .accessibilityIdentifier("pairing.address")
-                        Text("Use an address your device can reach, including a VPN address.")
+                        Text("You can enter a VPN address.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     AdaptiveFormPicker("Default workspace", selection: $mode) {

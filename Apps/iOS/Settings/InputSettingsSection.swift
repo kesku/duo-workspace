@@ -32,7 +32,7 @@ struct InputSettingsSection: View {
         } header: { Text("Input") }
         footer: {
             if settings.pointerMode == .nativeTouch {
-                Text("Trackpad speed and scrolling settings apply to the lower tabletop trackpad. Your Mac handles gestures on the desktop.")
+                Text("Trackpad speed and scrolling settings apply to the lower tabletop trackpad.")
             } else if settings.pointerMode == .direct {
                 Text("Tap the Mac image to click there. Hold to drag. Scroll with two fingers. The tabletop trackpad stays relative.")
             } else {
