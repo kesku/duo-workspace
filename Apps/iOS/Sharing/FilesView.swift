@@ -29,7 +29,7 @@ struct FilesView: View {
                     .accessibilityIdentifier("files.send")
                 Button("Get file from Mac", systemImage: "square.and.arrow.down", action: chooseFileOnMac)
                     .accessibilityIdentifier("files.chooseOnMac")
-            } footer: { Text("Send to Downloads/Duo Workspace. Get files by choosing them on your Mac.") }
+            } footer: { Text("Files you send go to Downloads/Duo Workspace on your Mac.") }
             .disabled(!files.ready || files.transfer.state.isBusy || files.choosingOnMac)
             if !files.receivedFiles.isEmpty {
                 Section {
@@ -40,7 +40,7 @@ struct FilesView: View {
                     }
                     .onDelete(perform: files.removeReceived)
                 } header: { Text("Received files") }
-                footer: { Text("Choose a file to save or share it. Swipe to remove its temporary copy.") }
+                footer: { Text("Swipe to remove a file's temporary copy.") }
             }
         }
         .navigationTitle("Files")

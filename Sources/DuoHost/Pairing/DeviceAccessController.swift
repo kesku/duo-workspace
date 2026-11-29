@@ -123,7 +123,7 @@ public final class DeviceAccessController {
         guard let token = request.invitationToken else {
             let revoked = deniedIDs.contains(LocalIdentity.identifier(pin)) || registry?.device(pin: pin)?.revokedAt != nil
             return AuthorizationResult(revoked ? .revoked : .denied,
-                message: revoked ? "Your Mac revoked access. Create a new invitation to pair again." : "This device isn’t paired. Create an invitation on your Mac.")
+                message: revoked ? "Your Mac revoked access. Create a new invitation to pair again." : "This device isn't paired. Create an invitation on your Mac.")
         }
         guard let activeInvitation, !activeInvitation.isExpired(now: now, uptime: uptime()),
               LocalIdentity.matches(token, activeInvitation.value.token) else {
@@ -169,7 +169,7 @@ public final class DeviceAccessController {
                 }
             }
             deny(id)
-            storageWarning = "Pairing wasn’t saved. \(failure)"
+            storageWarning = "Pairing wasn't saved. \(failure)"
                 + (isReady ? "" : " Sharing is off until storage is repaired.")
             message = storageWarning!
         }
@@ -205,7 +205,7 @@ public final class DeviceAccessController {
         case (false, true): storageWarning = "Access revoked. Retry saving to update the recovery file."; message = storageWarning!
         case (false, false):
             isReady = false; cancelInvitation()
-            storageWarning = "Revocation couldn’t be saved. Sharing is off. Repair storage, then retry saving."
+            storageWarning = "Revocation couldn't be saved. Sharing is off. Repair storage, then retry saving."
             message = storageWarning!; onStorageFailure?()
         }
     }
@@ -218,7 +218,7 @@ public final class DeviceAccessController {
             try persist(next)
             registry = next; refreshDevices(); isReady = true
             storageWarning = nil; message = "Access saved"
-        } catch { message = "Still can’t save access. \(error.localizedDescription)" }
+        } catch { message = "Still can't save access. \(error.localizedDescription)" }
     }
 
     func approvedDevice(pin: Data) -> PairedDevice? {

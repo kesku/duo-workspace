@@ -18,7 +18,7 @@ struct DuoHostApp: App {
         MenuBarExtra {
             Text(host.status)
             if let request = host.access.pending.first {
-                Button("Approve “\(request.name)”…", action: showHost)
+                Button("Approve \"\(request.name)\"…", action: showHost)
             }
             Button(host.sharing ? "Stop Sharing" : "Start Sharing") {
                 host.sharing ? host.stop() : host.start()

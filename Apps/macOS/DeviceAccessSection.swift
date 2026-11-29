@@ -24,8 +24,8 @@ struct DeviceAccessSection: View {
                 }
             }
         }
-        .confirmationDialog("Revoke this device’s access?", isPresented: $confirmsRevoke, titleVisibility: .visible) {
+        .confirmationDialog("Revoke this device's access?", isPresented: $confirmsRevoke, titleVisibility: .visible) {
             Button("Revoke access", role: .destructive) { if let revoking { access.revoke(revoking.id) } }
-        } message: { Text("Ends this device’s session. It needs a new invitation and your approval to reconnect.") }
+        } message: { Text("Ends this device's session. It needs a new invitation and your approval to reconnect.") }
     }
 }

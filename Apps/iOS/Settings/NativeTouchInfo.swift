@@ -12,7 +12,7 @@ struct NativeTouchInfo: View {
             } else {
                 switch session.status.state {
                 case .ready:
-                    Text("Your Mac receives up to five fingers and handles the gestures. The lower tabletop trackpad keeps its usual controls.")
+                    Text("Your Mac receives up to five fingers and handles the gestures.")
                 case .starting:
                     Text("Starting native touch on your Mac…")
                 case .paused:

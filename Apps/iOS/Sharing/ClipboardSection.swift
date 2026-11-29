@@ -19,7 +19,7 @@ struct ClipboardSection: View {
             if clipboard.isBusy { ProgressView("Sharing text…") }
             if let message = clipboard.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("Clipboard") }
-        footer: { Text("Shares text when you choose an action. Pasting into a Mac app is a separate step.") }
+        footer: { Text("Pasting into a Mac app is a separate step.") }
         .disabled(!available || clipboard.isBusy)
     }
 }

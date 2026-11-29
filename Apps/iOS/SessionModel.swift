@@ -141,13 +141,13 @@ final class SessionModel {
             transport.onReadyAsync = { @MainActor [weak self, weak transport] in
                 guard let self, let transport, self.channel === transport else { return }
                 guard transport.isTLS13, transport.peerPublicKeyPin == pin else {
-                    self.fail("Couldn’t verify this Mac’s identity.", retry: false)
+                    self.fail("Couldn't verify this Mac's identity.", retry: false)
                     return
                 }
                 self.state = .authenticating
                 self.message = "Verifying this device…"
                 guard let code = transport.pairingVerificationCode(hostPin: pin, devicePin: identity.publicKeyPin) else {
-                    self.fail("Couldn’t verify this pairing session.", retry: false); return
+                    self.fail("Couldn't verify this pairing session.", retry: false); return
                 }
                 self.verificationCode = code
                 transport.send(.authorize, object: AuthorizationRequest(deviceName: UIDevice.current.name, invitationToken: self.pairing?.invitation.token))
@@ -159,14 +159,14 @@ final class SessionModel {
             transport.onFailure = { [weak self, weak transport] _ in
                 Task { @MainActor in
                     guard let self, let transport, self.channel === transport else { return }
-                    self.fail("Your Mac isn’t responding. Check that it’s awake and sharing.", retry: self.pairing == nil)
+                    self.fail("Your Mac isn't responding. Check that it's awake and sharing.", retry: self.pairing == nil)
                 }
             }
             transport.onAuthenticationFailure = { [weak self, weak transport] in
                 Task { @MainActor in
                     guard let self, let transport, self.channel === transport else { return }
                     self.needsPairing = true
-                    self.fail("Couldn’t verify this connection. Check your Mac, then create a new invitation there.", retry: false)
+                    self.fail("Couldn't verify this connection. Check your Mac, then create a new invitation there.", retry: false)
                 }
             }
             transport.start()
@@ -318,7 +318,7 @@ final class SessionModel {
             }
         } catch let error as IdentityError {
             fail(error.localizedDescription, retry: false)
-        } catch { fail("Couldn’t read a message from your Mac. Reconnect to try again.", retry: false) }
+        } catch { fail("Couldn't read a message from your Mac. Reconnect to try again.", retry: false) }
     }
 
     private func startHealthChecks() {
@@ -329,7 +329,7 @@ final class SessionModel {
                 guard let self, let transport = self.channel, var health = self.health else { return }
                 let now = ProcessInfo.processInfo.systemUptime
                 if health.isExpired(now: now) {
-                    self.fail("Your Mac didn’t respond. Check its connection and try again.", retry: self.pairing == nil)
+                    self.fail("Your Mac didn't respond. Check its connection and try again.", retry: self.pairing == nil)
                     return
                 }
                 if !self.sessionAuthorized, now - health.startedAt >= (self.awaitingApproval ? 70 : 15) {
@@ -380,7 +380,7 @@ final class SessionModel {
             suspended = true
             closeTransport()
             state = .disconnected
-            message = "Session paused while you’re away from Duo Workspace."
+            message = "Session paused while you're away from Duo Workspace."
         }
     }
 
@@ -437,6 +437,6 @@ final class SessionModel {
 
     private func errorMessage(_ error: Error) -> String {
         if let formError = error as? HostFormError { return formError.localizedDescription }
-        return (error as? IdentityError)?.localizedDescription ?? "Can’t read the saved device identity. Check Keychain access."
+        return (error as? IdentityError)?.localizedDescription ?? "Can't read the saved device identity. Check Keychain access."
     }
 }
