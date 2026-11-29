@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T05:28:58.416228+00:00",
+  "title": "Design System: Duo Workspace",
+  "extensions": {
+    "colorMeta": {
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Duo blue, light appearance"
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Duo blue, dark appearance"
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Native semibold title2, resolved by each platform."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Native headline text style."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Native dynamic body text."
+      },
+      "preferred-action": {
+        "displayName": "Preferred action",
+        "purpose": "Semibold workspace label; the preferred action also has an accent icon."
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Host section",
+      "kind": "card",
+      "refersTo": "host-section",
+      "description": "Reference preview of the native padded tonal group; OS semantic colors remain authoritative.",
+      "html": "<section class=\"ds-section\"><strong>Application</strong><div class=\"ds-group\">Show in Dock</div></section>",
+      "css": ".ds-section{font-family:system-ui;color:CanvasText;display:grid;gap:10pt}.ds-section strong{font-weight:600;color:GrayText}.ds-group{padding:16pt;border-radius:10pt;background:color-mix(in srgb,CanvasText 6%,Canvas)}"
+    },
+    {
+      "name": "Workspace action",
+      "kind": "button",
+      "refersTo": "workspace-action",
+      "description": "Full-width phone action with a wrapping label and a trailing chevron; native SwiftUI supplies the actual control.",
+      "html": "<button class=\"ds-action\"><span>Control Mac</span><svg aria-hidden=\"true\" width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><path d=\"m4 2 4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></button>",
+      "css": ".ds-action{font-family:system-ui;color:CanvasText;display:flex;align-items:center;gap:12pt;justify-content:space-between;width:100%;min-height:44pt;padding:4pt 0;background:transparent;border:0;text-align:start;cursor:pointer}.ds-action:hover{background:color-mix(in srgb,CanvasText 5%,Canvas)}.ds-action:focus-visible{outline:2px solid Highlight;outline-offset:2px}.ds-action:active{opacity:.65}.ds-action svg{color:GrayText;flex:none}"
+    },
+    {
+      "name": "Host preference row",
+      "kind": "input",
+      "description": "A wrapping label and trailing native switch. This web checkbox preview represents the layout, not the macOS switch artwork.",
+      "html": "<label class=\"ds-preference\"><span>Show in Dock</span><input type=\"checkbox\" role=\"switch\" aria-label=\"Show in Dock\"/></label>",
+      "css": ".ds-preference{font-family:system-ui;color:CanvasText;display:flex;align-items:center;gap:16pt;justify-content:space-between}.ds-preference input{accent-color:#155CC0}.ds-preference input:focus-visible{outline:2px solid Highlight;outline-offset:2px}"
+    },
+    {
+      "name": "Native primary action",
+      "kind": "button",
+      "description": "The apps use SwiftUI bordered-prominent buttons; this native-browser preview only shows their primary-action role.",
+      "html": "<button class=\"ds-primary\">Add Mac</button>",
+      "css": ".ds-primary{font-family:system-ui;accent-color:#155CC0;appearance:auto;cursor:pointer}.ds-primary:focus-visible{outline:2px solid Highlight;outline-offset:2px}.ds-primary:active{opacity:.75}"
+    },
+    {
+      "name": "Host sidebar navigation",
+      "kind": "nav",
+      "description": "Native selectable navigation with a compact vertical rhythm; system selection and focus colors remain authoritative.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Host settings\"><button aria-current=\"page\">General</button><button>Devices</button><button>Setup</button></nav>",
+      "css": ".ds-nav{font-family:system-ui;color:CanvasText;display:grid}.ds-nav button{font:inherit;color:inherit;background:transparent;text-align:start;border:0;padding:5pt 0;cursor:pointer}.ds-nav button[aria-current]{background:Highlight;color:HighlightText}.ds-nav button:hover{outline:1px solid GrayText}.ds-nav button:focus-visible{outline:2px solid Highlight;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Native utility",
+    "overview": "Duo uses native SwiftUI navigation and input controls on each platform. The Mac host groups utility settings beside a persistent sidebar. The phone keeps its navigation stack and presents workspaces as rows beneath each saved Mac.\n\nThis system covers the Mac host and the iPhone library/settings. The streamed desktop, fold geometry and keyboard ownership retain their existing behavior.\n",
+    "keyCharacteristics": [
+      "Native navigation on each platform",
+      "Compact utility rows",
+      "Semantic light and dark appearance",
+      "System text and SF Symbols"
+    ],
+    "rules": [],
+    "dos": [
+      "Do preserve native keyboard navigation, focus, accessibility labels and dynamic text behavior.",
+      "Do use SF Symbols and the existing app assets.",
+      "Do keep destructive approval/revocation flows explicit."
+    ],
+    "donts": [
+      "Keep Duo's branding and native phone navigation.",
+      "Don't add decorative shadows or fixed screenshot-derived neutral colors to these utility screens.",
+      "Don't change fold geometry, text-input identity or streaming behavior to achieve visual consistency."
+    ]
+  }
+}

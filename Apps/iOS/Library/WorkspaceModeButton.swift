@@ -5,24 +5,26 @@ struct WorkspaceModeButton: View {
     let mode: WorkspaceMode
     let primary: Bool
     let connect: (WorkspaceMode) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        if primary {
-            action.buttonStyle(.borderedProminent).foregroundStyle(Color("OnAccent"))
-        } else {
-            action.buttonStyle(.bordered)
-        }
-    }
-
-    private var action: some View {
         Button { connect(mode) } label: {
-            Label(mode == .control ? "Control Mac" : "Use as Display", systemImage: mode == .control ? "cursorarrow" : "display.2")
-                .labelStyle(.titleAndIcon)
-                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+            HStack(spacing: 12) {
+                Image(systemName: mode.symbol)
+                    .foregroundStyle(primary ? Color.accentColor : .secondary)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(mode.title).fontWeight(primary ? .semibold : .regular)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
-        .controlSize(.large)
-        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
-        .accessibilityHint(mode == .control ? "Shows and controls the Mac’s current desktop" : "Creates a separate workspace on the Mac")
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(mode.hint))
+        .accessibilityIdentifier("workspace.launch.\(mode.rawValue)")
     }
 }

@@ -14,7 +14,6 @@ struct MacsView: View {
             List {
                 if model.library.hosts.isEmpty {
                     LibraryEmptyView(add: addMac)
-                        .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } else {
                     Section {
@@ -27,8 +26,9 @@ struct MacsView: View {
                     footer: { Text("Start sharing in Duo Workspace Host on your Mac, then choose a workspace.") }
                 }
             }
-            .listSectionSpacing(.custom(20))
-            .navigationTitle("Duo Workspace")
+            .listSectionSpacing(.custom(16))
+            .navigationTitle("Macs")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add Mac", systemImage: "plus", action: addMac)

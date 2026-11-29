@@ -16,7 +16,7 @@ struct MacIdentity: View {
             }
         } else {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "desktopcomputer").font(.largeTitle).foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                Image(systemName: "desktopcomputer").font(.title2).foregroundStyle(.secondary).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(host.name).font(.headline)
                     Text(host.address).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled)

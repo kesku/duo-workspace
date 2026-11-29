@@ -8,7 +8,7 @@ struct DeviceAccessSection: View {
     @State private var confirmsRevoke = false
 
     var body: some View {
-        Section("Paired devices") {
+        HostSection("Paired devices") {
             if access.devices.isEmpty { Text("No paired devices yet.").foregroundStyle(.secondary) }
             ForEach(access.devices) { device in
                 HStack(alignment: .top) {

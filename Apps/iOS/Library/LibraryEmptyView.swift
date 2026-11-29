@@ -2,20 +2,20 @@ import SwiftUI
 
 struct LibraryEmptyView: View {
     let add: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Your Mac on Duo", systemImage: "display.2")
-        } description: {
+        VStack(alignment: .leading, spacing: 16) {
+            Image(systemName: "display.2").font(.title).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("Your Mac on Duo").font(.title2.weight(.semibold))
             Text("Control your Mac or add a display. Start sharing in Duo Workspace Host, then add your Mac here.")
-        } actions: {
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Button("Add Mac", systemImage: "plus", action: add)
                 .labelStyle(.titleAndIcon)
-                .buttonStyle(.borderedProminent).foregroundStyle(Color("OnAccent"))
-                .controlSize(.large)
-                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+                .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("library.empty.add")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 16)
     }
 }
