@@ -11,9 +11,13 @@ public struct ClientHello: Codable, Sendable {
                 supportsCaptureRecovery: Bool? = nil) {
         self.mode=mode; self.width=width; self.height=height; self.quality=quality; self.desktop=desktop
         self.supportsCaptureRecovery = supportsCaptureRecovery
-        version = desktop == nil ? 1 : 2
+        version = mode == .trackpad ? 3 : desktop == nil ? 1 : 2
     }
     public var isValid: Bool {
+        if mode == .trackpad {
+            return version == 3 && width == 0 && height == 0 && quality == nil && desktop == nil
+                && supportsCaptureRecovery != true && supportsMediaTiming != true
+        }
         if let desktop {
             guard version == 2, mode == .extend, desktop.isValid, let quality else { return false }
             let stream = StreamDimensions.forDesktop(desktop, quality: quality)

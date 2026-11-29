@@ -23,10 +23,10 @@ final class HostConnection {
         reconfiguringUntil = now + 8
     }
 
-    func isExpired(now: TimeInterval, captureStarted: Bool) -> Bool {
+    func isExpired(now: TimeInterval, workspaceStarted: Bool) -> Bool {
         if let deadline = reconfiguringUntil { return now > deadline || now - lastMessage > 12 }
         if waitingApproval { return false } // The approval controller owns this deadline.
         if !authorized { return now - createdAt > 15 || now - lastMessage > 12 }
-        return now - lastMessage > 12 || (!captureStarted && now - (authorizedAt ?? createdAt) > 20)
+        return now - lastMessage > 12 || (!workspaceStarted && now - (authorizedAt ?? createdAt) > 20)
     }
 }

@@ -43,14 +43,61 @@ struct DeviceAuthorizationTests {
         #expect(host.receivedInputCount == 0)
     }
 
+    @Test(arguments: [true, false])
+    func trackpadStartsWithoutCaptureAndClosesWhenAccessibilityIsRevoked(refreshImmediately: Bool) async throws {
+        let server = try LocalIdentity(), device = try LocalIdentity()
+        var registry = DeviceRegistry(hostPin: server.publicKeyPin)
+        try registry.approve(pin: device.publicKeyPin, name: "Test trackpad")
+        let access = DeviceAccessController(identity: server, registry: registry, persist: { _ in })
+        var accessibilityAllowed = true
+        let host = HostController(access: access, port: 0, loopbackOnly: true,
+                                  readPermissions: { (false, accessibilityAllowed) })
+        host.start()
+        defer { host.stop() }
+        try await waitUntil { host.listeningPort != nil }
+        let port = try #require(host.listeningPort)
+        let client = try AuthorizationTestClient(identity: device, host: server, port: port)
+        defer { client.channel.cancel() }
+        try await waitUntil { client.results.contains { $0.supportsTrackpadOnly == true } }
+        let hello = ClientHello(mode: .trackpad, width: 0, height: 0)
+        client.channel.send(.hello, object: hello)
+        try await waitUntil { client.statuses.last?.workspaceReady == true }
+        #expect(client.statuses.last?.capabilities.canControl == true)
+        #expect(client.statuses.last?.capabilities.canCapture == false)
+
+        accessibilityAllowed = false
+        if refreshImmediately { host.refreshPermissions() }
+        try await waitUntil { client.statuses.last?.workspaceReady == false }
+        #expect(client.statuses.last?.capabilities.canControl == false)
+        #expect(client.statuses.last?.message.contains("Accessibility") == true)
+        try await waitUntil { client.failed }
+        #expect(!client.kinds.contains(.videoConfiguration))
+
+        accessibilityAllowed = true
+        let replacement = try AuthorizationTestClient(identity: device, host: server, port: port)
+        defer { replacement.channel.cancel() }
+        try await waitUntil { replacement.results.contains { $0.state == .approved } }
+        replacement.channel.send(.hello, object: hello)
+        try await waitUntil { replacement.statuses.last?.workspaceReady == true }
+    }
+
+    @Test func relativePointerCrossesAdjacentDisplaysAndClampsToVisibleBounds() {
+        let displays = [CGRect(x: -100, y: 0, width: 100, height: 80),
+                        CGRect(x: 0, y: 0, width: 200, height: 120)]
+        #expect(RelativePointerLocation.moved(from: CGPoint(x: -2, y: 30), dx: 10, dy: -5,
+                                              displays: displays) == CGPoint(x: 8, y: 25))
+        #expect(RelativePointerLocation.moved(from: CGPoint(x: 190, y: 110), dx: 30, dy: 20,
+                                              displays: displays) == CGPoint(x: 199, y: 119))
+    }
+
     @Test func intentionalResizeHasItsOwnDeadline() throws {
         let identity = try LocalIdentity()
         let channel = SecureChannel(NWConnection(host: "127.0.0.1", port: 9, using: try SecureParameters.client(identity: identity, hostPin: identity.publicKeyPin)))
         let session = HostConnection(channel: channel)
         session.authorized = true; session.authorizedAt = 1; session.lastMessage = 100
         session.renewReconfiguration(now: 100)
-        #expect(!session.isExpired(now: 102, captureStarted: false))
-        #expect(session.isExpired(now: 109, captureStarted: false))
+        #expect(!session.isExpired(now: 102, workspaceStarted: false))
+        #expect(session.isExpired(now: 109, workspaceStarted: false))
     }
 
     @Test func unauthenticatedConnectionsCannotExceedFourSlots() async throws {

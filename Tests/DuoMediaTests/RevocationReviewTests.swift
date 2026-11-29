@@ -226,10 +226,10 @@ struct RevocationReviewTests {
         session.authorized = true
         session.authorizedAt = session.createdAt + 50
         session.lastMessage = session.createdAt + 50
-        #expect(!session.isExpired(now: session.createdAt + 51, captureStarted: false))
+        #expect(!session.isExpired(now: session.createdAt + 51, workspaceStarted: false))
         session.lastMessage = session.createdAt + 70
-        #expect(session.isExpired(now: session.createdAt + 71, captureStarted: false))
-        #expect(!session.isExpired(now: session.createdAt + 71, captureStarted: true))
+        #expect(session.isExpired(now: session.createdAt + 71, workspaceStarted: false))
+        #expect(!session.isExpired(now: session.createdAt + 71, workspaceStarted: true))
     }
 
 }

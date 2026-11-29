@@ -35,6 +35,58 @@ struct ClientSecurityReviewTests {
         #expect(credentials.hosts[saved.id]?.publicKeyPin == invitation.hostPin)
     }
 
+    @Test(arguments: [true, false])
+    func trackpadNegotiatesBeforeSendingRelativeInput(hostSupportsTrackpad: Bool) async throws {
+        let harness = try ReviewServer()
+        defer { harness.stop() }
+        var hello: ClientHello?
+        harness.respond = { packet, channel in
+            if packet.kind == .authorize {
+                var result = AuthorizationResult(.approved, message: "Approved")
+                result.supportsTrackpadOnly = hostSupportsTrackpad ? true : nil
+                channel.send(.authorization, object: result)
+            } else if packet.kind == .hello {
+                hello = try? JSONDecoder().decode(ClientHello.self, from: packet.payload)
+            }
+        }
+        try await eventually { harness.port != nil }
+        let credentials = try ReviewCredentials()
+        let profile = HostProfile(name: "Trackpad Mac", address: "127.0.0.1", port: try #require(harness.port))
+        credentials.hosts[profile.id] = HostCredential(publicKeyPin: harness.identity.publicKeyPin)
+        let name = "TrackpadOnly.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let model = SessionModel(defaults: defaults, credentials: credentials)
+        defer { model.disconnect() }
+        model.connect(profile, mode: .trackpad)
+
+        guard hostSupportsTrackpad else {
+            try await eventually { if case .failed = model.state { return true }; return false }
+            #expect(model.message.contains("Update Duo Workspace Host"))
+            #expect(hello == nil && !model.needsPairing && !model.canSendInput)
+            return
+        }
+
+        try await eventually { hello != nil }
+        #expect(hello?.mode == .trackpad && hello?.isValid == true)
+        #expect(!model.canSendInput && !model.hasVideo)
+        let channel = try #require(harness.channels.last)
+        channel.send(.status, object: HostStatus(capabilities: Capabilities(canCapture: false, canControl: true,
+            canCreateDisplay: false), message: "Trackpad connected", workspaceReady: true))
+        try await eventually { model.canSendInput }
+        #expect(!model.hasVideo && model.workspacePointerMode == .trackpad)
+
+        model.input.move(CGPoint(x: 4, y: -2), in: .zero)
+        model.input.beginDrag()
+        try await eventually { harness.inputs.last?.kind == .leftDown }
+        let movement = try #require(harness.inputs.first { $0.kind == .relativeMove })
+        #expect(movement.x == 4 * model.settings.pointerSpeed)
+        #expect(movement.y == -2 * model.settings.pointerSpeed)
+        model.disconnect()
+        try await eventually { harness.inputs.last?.kind == .releaseAll }
+        #expect(!model.canSendInput && !model.input.isDragging)
+    }
+
     @Test func captureRecoveryKeepsTheSessionAndPausesInputUntilVideoIsReady() async throws {
         let harness = try ReviewServer()
         defer { harness.stop() }
@@ -53,7 +105,8 @@ struct ClientSecurityReviewTests {
         let name = "CaptureRecovery.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let model = SessionModel(defaults: defaults, credentials: credentials)
+        var uptime: TimeInterval = 100
+        let model = SessionModel(defaults: defaults, credentials: credentials, uptime: { uptime })
         defer { model.disconnect() }
         model.connect(profile, mode: .extend)
         model.display.reportViewport(CGSize(width: 951, height: 635))
@@ -63,6 +116,9 @@ struct ClientSecurityReviewTests {
             return false
         }
         try #require(model.canSendInput)
+        uptime = 108
+        try await eventually { model.roundTripMilliseconds != nil }
+
         let channel = try #require(harness.channels.last)
         model.input.modifier(.shift)
         model.input.composition = "にほん"
@@ -79,7 +135,9 @@ struct ClientSecurityReviewTests {
         model.display.reportViewport(CGSize(width: 669, height: 917))
         RecoveryVideoFixture.send(to: channel)
         try await eventually { model.video.receivedFrames == 2 }
-        try await Task.sleep(for: .milliseconds(450))
+        let pingsBeforeDeadline = harness.packets.count(where: { $0 == .ping })
+        uptime = 115
+        try await eventually { harness.packets.count(where: { $0 == .ping }) > pingsBeforeDeadline }
         #expect(model.state == .waitingForFrame && !model.canSendInput)
         #expect(harness.inputs.count == before)
         #expect(!harness.packets.contains(.resizeDesktop))

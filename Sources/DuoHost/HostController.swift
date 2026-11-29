@@ -19,6 +19,7 @@ public final class HostController {
     public private(set) var listeningPort: UInt16?
     @ObservationIgnored private let port: UInt16
     @ObservationIgnored private let loopbackOnly: Bool
+    @ObservationIgnored private let readPermissions: () -> (capture: Bool, input: Bool)
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var channel: SecureChannel?
     @ObservationIgnored private var connections: [UUID: HostConnection] = [:]
@@ -67,8 +68,10 @@ public final class HostController {
 
     public convenience init() { self.init(access: DeviceAccessController(), port: 47991, loopbackOnly: false) }
 
-    init(access: DeviceAccessController, port: UInt16, loopbackOnly: Bool) {
+    init(access: DeviceAccessController, port: UInt16, loopbackOnly: Bool,
+         readPermissions: @escaping () -> (capture: Bool, input: Bool) = { (CGPreflightScreenCaptureAccess(), AXIsProcessTrusted()) }) {
         self.access = access; self.port = port; self.loopbackOnly = loopbackOnly
+        self.readPermissions = readPermissions
         refreshPermissions()
         access.onDecision = { [weak self] id, result in self?.finishAuthorization(id, result: result) }
         access.onRevoke = { [weak self] id in self?.revokeConnections(deviceID: id) }
@@ -103,10 +106,17 @@ public final class HostController {
     }
 
     public func refreshPermissions() {
-        captureAllowed = CGPreflightScreenCaptureAccess()
-        inputAllowed = AXIsProcessTrusted()
+        let permissions = readPermissions()
+        captureAllowed = permissions.capture
+        updateInputPermission(permissions.input)
         Task { await microphone.refresh() }
     }
+    private func updateInputPermission(_ allowed: Bool) {
+        inputAllowed = allowed
+        guard !allowed, streamMode == .trackpad, let channel else { return }
+        endTrackpad(channel, message: "Allow Accessibility for Duo Workspace Host on the Mac, then reconnect.")
+    }
+
     public func installMicrophone() {
         guard let package = Bundle.main.url(forResource: "DuoMicrophone", withExtension: "pkg") else { return }
         NSWorkspace.shared.open(package)
@@ -232,7 +242,7 @@ public final class HostController {
             let result = access.authorize(pin: pin, request: request, connectionID: session.id, verificationCode: code)
             finishAuthorization(session.id, result: result)
         case .hello:
-            guard authorized(session), channel === session.channel, !starting, pipeline == nil,
+            guard authorized(session), channel === session.channel, !starting, pipeline == nil, streamMode == nil,
                   let hello = try? JSONDecoder().decode(ClientHello.self, from: packet.payload), hello.isValid else {
                 closeConnection(session.id); return
             }
@@ -241,6 +251,7 @@ public final class HostController {
         case .input:
             guard authorized(session), channel === session.channel, activeAllowsControl, inputAllowed,
                   let event = try? JSONDecoder().decode(InputEvent.self, from: packet.payload), event.isValid else { return }
+            guard event.kind != .relativeMove || streamMode == .trackpad else { return }
             if event.kind == .releaseAll { nativeTouch.releaseContacts() }
             if captureRecoveryTask != nil {
                 if event.kind == .releaseAll { input.releaseAll() }
@@ -260,7 +271,7 @@ public final class HostController {
             let bounds = CGDisplayBounds(input.displayID)
             inputDiagnostics = "Target \(input.keyboardTargetPID ?? 0); display \(input.displayID) at \(Int(bounds.minX)),\(Int(bounds.minY))"
         case .nativeTouchControl:
-            guard authorized(session), channel === session.channel, activeAllowsControl, AXIsProcessTrusted(),
+            guard authorized(session), channel === session.channel, streamMode != .trackpad, activeAllowsControl, AXIsProcessTrusted(),
                   session.nativeTouchControlBudget.consume(now: ProcessInfo.processInfo.systemUptime),
                   packet.payload.count <= 256,
                   let request = try? JSONDecoder().decode(NativeTouchControl.self, from: packet.payload) else {
@@ -271,7 +282,7 @@ public final class HostController {
             await nativeTouch.setEnabled(request.enabled, displayID: activeDisplayID, ready: canReceiveInput)
         case .nativeTouchFrame:
             guard authorized(session), channel === session.channel, activeAllowsControl,
-                  nativeTouchNegotiated, packet.payload.count <= 2_048,
+                  streamMode != .trackpad, nativeTouchNegotiated, packet.payload.count <= 2_048,
                   let frame = try? JSONDecoder().decode(NativeTouchFrame.self, from: packet.payload), frame.isValid else {
                 closeConnection(session.id); return
             }
@@ -394,6 +405,7 @@ public final class HostController {
             approved.supportsNativeTouch = NativeTouchController.isSupported
             approved.supportsFunctionModifier = true
             approved.supportsMicrophone = true
+            approved.supportsTrackpadOnly = true
             session.channel.send(.authorization, object: approved)
         } else {
             session.channel.send(.authorization, object: result)
@@ -428,8 +440,9 @@ public final class HostController {
     private func expireConnections() {
         access.expirePendingRequests()
         let now = ProcessInfo.processInfo.systemUptime
+        if streamMode == .trackpad { updateInputPermission(readPermissions().input) }
         for session in Array(connections.values) {
-            if session.isExpired(now: now, captureStarted: session.files != nil || (channel === session.channel && pipeline != nil)) {
+            if session.isExpired(now: now, workspaceStarted: session.files != nil || (channel === session.channel && (pipeline != nil || streamMode == .trackpad))) {
                 trace("watchdog age=\(now - session.lastMessage) reconfiguring=\(session.reconfiguringUntil != nil)")
                 closeConnection(session.id, reason: "watchdog expired")
             }
@@ -444,6 +457,10 @@ public final class HostController {
         await cleanup?.value
         guard channel === transport else { return }
         refreshPermissions()
+        if hello.mode == .trackpad {
+            beginTrackpad(transport: transport)
+            return
+        }
         let capabilities = mediaCapabilities
         transport.send(.status, object: HostStatus(capabilities: capabilities, message: captureAllowed ? "Starting video" : "Allow screen recording on the Mac"))
         guard captureAllowed else { return }
@@ -493,6 +510,33 @@ public final class HostController {
             transport.send(.status, object: HostStatus(capabilities: capabilities, message: error.localizedDescription))
             closeTransport(transport, gracefully: true); status = error.localizedDescription
         }
+    }
+
+    private func beginTrackpad(transport: SecureChannel) {
+        guard activeAllowsControl else {
+            endTrackpad(transport, message: "Allow this device to control your Mac in Duo Workspace Host.")
+            return
+        }
+        guard inputAllowed else {
+            endTrackpad(transport, message: "Allow Accessibility for Duo Workspace Host on the Mac, then reconnect.")
+            return
+        }
+        streamMode = .trackpad
+        activeDisplayID = CGMainDisplayID()
+        input.displayID = activeDisplayID
+        input.usesRelativePointer = true
+        input.routesKeyboardToRemoteWindow = false
+        canReceiveInput = true; starting = false
+        wake.acquire()
+        status = "Trackpad connected"
+        transport.send(.status, object: HostStatus(capabilities: Capabilities(canCapture: false,
+            canControl: true, canCreateDisplay: false), message: status, workspaceReady: true))
+    }
+
+    private func endTrackpad(_ transport: SecureChannel, message: String) {
+        transport.send(.status, object: HostStatus(capabilities: Capabilities(canCapture: false,
+            canControl: false, canCreateDisplay: false), message: message, workspaceReady: false))
+        closeTransport(transport, gracefully: true)
     }
 
     private func applyDesktop(_ target: DesktopSize, to display: VirtualDisplayHandle) async throws -> DesktopSize {

@@ -17,8 +17,8 @@ struct SessionDetailsView: View {
                                      updateDisplayMatch: model.display.updateDisplayMatch,
                                      nativeTouch: model.nativeTouch, retryNativeTouch: model.retryNativeTouch)
                     } label: { Label("Settings", systemImage: "slider.horizontal.3") }
-                    PointerModePicker(settings: model.settings)
-                    if model.settings.pointerMode == .nativeTouch {
+                    if model.display.mode.usesVideo { PointerModePicker(settings: model.settings) }
+                    if model.display.mode.usesVideo, model.settings.pointerMode == .nativeTouch {
                         NativeTouchInfo(session: model.nativeTouch, retry: model.retryNativeTouch)
                             .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -33,7 +33,9 @@ struct SessionDetailsView: View {
                         .accessibilityIdentifier("session.disconnect")
                 }
                 ClipboardSection(clipboard: model.clipboard, available: model.supportsClipboard && model.canSendInput)
-                AudioSection(audio: model.audio, available: model.supportsAudio && model.hasVideo)
+                if model.display.mode.usesVideo {
+                    AudioSection(audio: model.audio, available: model.supportsAudio && model.hasVideo)
+                }
                 MicrophoneSection(microphone: model.microphone, canControl: model.canSendInput)
                 if model.supportsFileTransfer {
                     Section {
@@ -48,7 +50,7 @@ struct SessionDetailsView: View {
                 }
                 Section("Workspace") {
                     LabeledContent("Mac", value: model.active?.name ?? "Mac")
-                    LabeledContent("Mode", value: model.display.mode == .extend ? "Use as Display" : "Control Mac")
+                    LabeledContent("Mode") { Text(model.display.mode.title) }
                     LabeledContent("Status", value: model.message)
                     LabeledContent("Input", value: model.canControl ? "Enabled" : "View only")
                 }
@@ -76,7 +78,7 @@ struct SessionDetailsView: View {
                     if let milliseconds = model.roundTripMilliseconds {
                         LabeledContent("Round trip") { Text("\(milliseconds, format: .number.precision(.fractionLength(0))) ms") }
                     }
-                    SessionFrameCount(video: model.video)
+                    if model.display.mode.usesVideo { SessionFrameCount(video: model.video) }
                 }
 
             }

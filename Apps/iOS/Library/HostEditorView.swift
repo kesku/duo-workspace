@@ -46,8 +46,9 @@ struct HostEditorView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     AdaptiveFormPicker("Default workspace", selection: $mode) {
-                        Text("Control Mac").fixedSize(horizontal: false, vertical: true).tag(WorkspaceMode.control)
-                        Text("Use as Display").fixedSize(horizontal: false, vertical: true).tag(WorkspaceMode.extend)
+                        ForEach(WorkspaceMode.allCases, id: \.self) { mode in
+                            Text(mode.title).fixedSize(horizontal: false, vertical: true).tag(mode)
+                        }
                     }
                 }
                 if (host != nil && invitation.isEmpty) || customAddress {

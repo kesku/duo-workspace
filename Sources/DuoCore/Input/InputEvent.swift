@@ -1,6 +1,6 @@
 public struct InputEvent: Codable, Sendable {
     public static let maximumTextBytes = 8192
-    public enum Kind: String, Codable, Sendable { case move, leftDown, leftUp, rightClick, scroll, text, keyDown, keyUp, releaseAll }
+    public enum Kind: String, Codable, Sendable { case move, relativeMove, leftDown, leftUp, rightClick, scroll, text, keyDown, keyUp, releaseAll }
     public var kind: Kind
     public var x: Double?
     public var y: Double?
@@ -14,6 +14,9 @@ public struct InputEvent: Codable, Sendable {
         switch kind {
         case .move, .leftDown, .leftUp, .rightClick:
             guard let x, let y else { return false }; return x.isFinite && y.isFinite && (0...1).contains(x) && (0...1).contains(y) && (1...2).contains(clickCount ?? 1)
+        case .relativeMove:
+            guard let x, let y else { return false }
+            return x.isFinite && y.isFinite && abs(x) <= 1000 && abs(y) <= 1000
         case .scroll:
             guard let x, let y else { return false }; return x.isFinite && y.isFinite && abs(x) <= 100 && abs(y) <= 100
         case .text: return text != nil && text!.utf8.count <= Self.maximumTextBytes

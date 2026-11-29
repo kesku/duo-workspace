@@ -63,6 +63,7 @@
 		594551EA0F2455B434815A69 /* SessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 426413972141B1C3080E567D /* SessionModel.swift */; };
 		59C0B5CFA4A8E6D1395EE031 /* SessionDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAC1CA2E6B91039A2B37DCBE /* SessionDisplay.swift */; };
 		59EAB2D8CA46492B8859C4FA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 38EBFF2C30BCB2F07E088CEA /* Assets.xcassets */; };
+		5CCD6930AFBD34FC0F113CBF /* TrackpadCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1CC14C91D2773B8EF63CE5 /* TrackpadCanvas.swift */; };
 		5F026CE02B24581F6A2CBB4C /* RemoteSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F2ED19DB34E142481F66582 /* RemoteSessionView.swift */; };
 		600688BC243303F1C8B49A3F /* FoldWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 875FABE8E0EC7A6E9CA9E50A /* FoldWorkspace.swift */; };
 		6314B97863A39E30E0DCEB2A /* SessionMicrophone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E6681B3413C69D8E8B03E6 /* SessionMicrophone.swift */; };
@@ -219,6 +220,7 @@
 		49F47A3336880A853BEEEDBB /* RegionContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionContent.swift; sourceTree = "<group>"; };
 		4A1365A8C31C2989A54F5381 /* SessionControlPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionControlPlacement.swift; sourceTree = "<group>"; };
 		4D1282EA601E4E331723EDEA /* MacOptionsMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOptionsMenu.swift; sourceTree = "<group>"; };
+		4F1CC14C91D2773B8EF63CE5 /* TrackpadCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadCanvas.swift; sourceTree = "<group>"; };
 		55DA2EE3C74DC1F5B42E9F1B /* DesktopShapePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopShapePicker.swift; sourceTree = "<group>"; };
 		5858AC7E8655A39F45192C07 /* SpecialKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialKey.swift; sourceTree = "<group>"; };
 		588095CDC5FE48ED7C6B84FB /* FileTransferSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTransferSection.swift; sourceTree = "<group>"; };
@@ -473,6 +475,7 @@
 				A94CA0BA8D3613336A1A8C64 /* SessionPresentation.swift */,
 				CA3A5D5090CCA8C79684FB16 /* SessionSheet.swift */,
 				B9DCD182C6C7BEC51D4AA59C /* SessionStatusBar.swift */,
+				4F1CC14C91D2773B8EF63CE5 /* TrackpadCanvas.swift */,
 				A148EDBA55E590F631A68A33 /* WorkspaceChrome.swift */,
 				C30EC9DB7AC1FB72619B6E5E /* WorkspaceChromeEffect.swift */,
 				BFA6621F4E7D5509DA751777 /* WorkspaceDockContent.swift */,
@@ -942,6 +945,7 @@
 				A709D69D6E135D070B8F9CD4 /* TabletopControlDeck.swift in Sources */,
 				E67D05A290812DDA8CEA8830 /* TabletopWorkspaceControls.swift in Sources */,
 				0BD5446613A8F7396C4FCE70 /* TouchDoubleTapAction.swift in Sources */,
+				5CCD6930AFBD34FC0F113CBF /* TrackpadCanvas.swift in Sources */,
 				DE626D6B4100A3C0B51351A9 /* TrackpadView.swift in Sources */,
 				0508BB44065F36C00BF36799 /* VideoSurface.swift in Sources */,
 				EBF2A43F84F3B3F0C376981B /* VisibleSessionNavigationBar.swift in Sources */,

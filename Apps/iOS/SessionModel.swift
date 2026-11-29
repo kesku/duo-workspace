@@ -13,7 +13,9 @@ final class SessionModel {
     private(set) var supportsClipboard = false
     private(set) var supportsAudio = false
     private(set) var supportsFileTransfer = false
-    var canSendInput: Bool { canControl && hasVideo && state == .connected }
+    private(set) var trackpadReady = false
+    var hasStartedWorkspace: Bool { display.mode.usesVideo ? hasVideo : trackpadReady }
+    var canSendInput: Bool { canControl && hasStartedWorkspace && state == .connected }
     private(set) var hasVideo = false
     private(set) var roundTripMilliseconds: Double?
     private(set) var reconnectAttempt = 0
@@ -43,6 +45,7 @@ final class SessionModel {
     let input: SessionInputController
     let nativeTouch = SessionNativeTouch()
     var workspacePointerMode: PointerMode {
+        if !display.mode.usesVideo { return .trackpad }
         if settings.pointerMode == .nativeTouch,
            !nativeTouch.supported || nativeTouch.status.state == .unavailable { return .direct }
         return settings.pointerMode
@@ -57,12 +60,15 @@ final class SessionModel {
     @ObservationIgnored private var healthTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var health: ConnectionHealth?
+    @ObservationIgnored private let uptime: () -> TimeInterval
     @ObservationIgnored private var suspended = false
     @ObservationIgnored private var restoringCapture = false
     @ObservationIgnored private var recoveryFrameReceived = false
 
-    init(defaults: UserDefaults = .standard, credentials: any ClientCredentials = KeychainClientCredentials()) {
+    init(defaults: UserDefaults = .standard, credentials: any ClientCredentials = KeychainClientCredentials(),
+         uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         self.credentials = credentials
+        self.uptime = uptime
         settings = AppSettings(defaults: defaults)
         library = HostLibrary(defaults: defaults, credentials: credentials)
         display = SessionDisplay(settings: settings)
@@ -75,13 +81,13 @@ final class SessionModel {
         nativeTouch.gestureEnded = { [weak input = self.input] in input?.finishNativeTouch() }
         nativeTouch.positionChanged = { [weak input = self.input] in input?.rememberNativeTouch($0) }
         nativeTouch.sendControl = { [weak self] request in
-            guard let self, self.sessionAuthorized, self.nativeTouch.supported, self.canControl,
+            guard let self, self.sessionAuthorized, self.display.mode.usesVideo, self.nativeTouch.supported, self.canControl,
                   let channel = self.channel else { return false }
             channel.send(.nativeTouchControl, object: request)
             return true
         }
         nativeTouch.sendFrame = { [weak self] frame in
-            guard let self, self.sessionAuthorized, self.canSendInput, !self.display.resizing,
+            guard let self, self.sessionAuthorized, self.canSendInput, self.display.mode.usesVideo, !self.display.resizing,
                   frame.isValid else { return }
             self.channel?.send(.nativeTouchFrame, object: frame)
         }
@@ -137,7 +143,7 @@ final class SessionModel {
             let connection = NWConnection(host: NWEndpoint.Host(host.address), port: port, using: try SecureParameters.client(identity: identity, hostPin: pin))
             let transport = SecureChannel(connection)
             channel = transport
-            health = ConnectionHealth(now: ProcessInfo.processInfo.systemUptime)
+            health = ConnectionHealth(now: uptime())
             transport.onReadyAsync = { @MainActor [weak self, weak transport] in
                 guard let self, let transport, self.channel === transport else { return }
                 guard transport.isTLS13, transport.peerPublicKeyPin == pin else {
@@ -187,14 +193,19 @@ final class SessionModel {
                 case .approved:
                     guard !sessionAuthorized, active != nil else { throw IdentityError.invalidIdentity }
                     if let pairing { try library.approve(pairing.host, pin: pairing.invitation.hostPin) }
+                    if !display.mode.usesVideo, result.supportsTrackpadOnly != true {
+                        fail("Update Duo Workspace Host on your Mac to use Trackpad only.", retry: false)
+                        return
+                    }
+                    input.usesRelativePointer = !display.mode.usesVideo
                     sessionAuthorized = true; awaitingApproval = false; verificationCode = nil
-                    health = ConnectionHealth(now: ProcessInfo.processInfo.systemUptime)
+                    health = ConnectionHealth(now: uptime())
                     pairing = nil
                     supportsClipboard = result.supportsClipboard == true
-                    supportsAudio = result.supportsAudio == true
+                    supportsAudio = display.mode.usesVideo && result.supportsAudio == true
                     audio.supportsMacMute = result.supportsMacAudioMute == true
                     supportsFileTransfer = result.supportsFileTransfer == true
-                    nativeTouch.supported = result.supportsNativeTouch == true
+                    nativeTouch.supported = display.mode.usesVideo && result.supportsNativeTouch == true
                     input.supportsFunctionModifier = result.supportsFunctionModifier == true
                     microphone.sendControl = { [weak self] request in
                         guard let self, self.sessionAuthorized, let channel = self.channel else { return false }
@@ -223,7 +234,8 @@ final class SessionModel {
                         channel.send(.clipboardRequest, object: request)
                         return true
                     }
-                    state = .waitingForFrame; message = "Preparing your workspace…"
+                    state = .waitingForFrame
+                    message = display.mode.usesVideo ? "Preparing your workspace…" : "Preparing trackpad…"
                     display.connectionApproved(adaptive: result.supportsAdaptiveDisplay == true,
                                                maximumDetail: result.supportsMaximumDetail == true)
                 case .denied, .revoked, .busy:
@@ -257,6 +269,17 @@ final class SessionModel {
             case .status:
                 guard sessionAuthorized else { throw IdentityError.invalidIdentity }
                 let status = try JSONDecoder().decode(HostStatus.self, from: packet.payload)
+                if !display.mode.usesVideo {
+                    guard status.capabilities.canControl else { fail(status.message, retry: false); return }
+                    canControl = true
+                    if status.workspaceReady == true {
+                        trackpadReady = true
+                        state = .connected; reconnectAttempt = 0
+                        message = "Trackpad connected"
+                    }
+                    updateNativeTouch()
+                    return
+                }
                 guard status.capabilities.canCapture else {
                     fail("Allow screen recording for Duo Workspace Host, then reconnect.", retry: false)
                     return
@@ -287,11 +310,11 @@ final class SessionModel {
                 }
                 updateNativeTouch()
             case .videoConfiguration:
-                guard sessionAuthorized else { throw IdentityError.invalidIdentity }
+                guard sessionAuthorized, display.mode.usesVideo else { throw IdentityError.invalidIdentity }
                 let config = try JSONDecoder().decode(VideoConfiguration.self, from: packet.payload)
                 try video.configure(config)
             case .videoFrame, .timedVideoFrame:
-                guard sessionAuthorized else { throw IdentityError.invalidIdentity }
+                guard sessionAuthorized, display.mode.usesVideo else { throw IdentityError.invalidIdentity }
                 var data = packet.payload
                 if packet.kind == .timedVideoFrame {
                     let frame = try TimedVideoFrame(encoded: data)
@@ -311,7 +334,7 @@ final class SessionModel {
                     updateNativeTouch()
                 }
             case .pong:
-                if health?.acknowledge(packet.payload, now: ProcessInfo.processInfo.systemUptime) == true {
+                if health?.acknowledge(packet.payload, now: uptime()) == true {
                     roundTripMilliseconds = health?.roundTripMilliseconds
                 }
             default: break
@@ -327,7 +350,7 @@ final class SessionModel {
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard let self, let transport = self.channel, var health = self.health else { return }
-                let now = ProcessInfo.processInfo.systemUptime
+                let now = self.uptime()
                 if health.isExpired(now: now) {
                     self.fail("Your Mac didn't respond. Check its connection and try again.", retry: self.pairing == nil)
                     return
@@ -336,8 +359,10 @@ final class SessionModel {
                     self.fail("Approval timed out. Create a new invitation on your Mac.", retry: false)
                     return
                 }
-                if self.sessionAuthorized, !self.hasVideo, now - health.startedAt >= 14 {
-                    self.fail("Your Mac connected without video. Check screen recording permission on the Mac.", retry: false)
+                if self.sessionAuthorized, !self.hasStartedWorkspace, now - health.startedAt >= 14 {
+                    self.fail(self.display.mode.usesVideo
+                        ? "Your Mac connected without video. Check screen recording permission on the Mac."
+                        : "Your Mac didn't start the trackpad. Reconnect to try again.", retry: false)
                     return
                 }
                 let payload = health.ping(now: now)
@@ -392,7 +417,7 @@ final class SessionModel {
     }
 
     func updateNativeTouch() {
-        nativeTouch.setEnabled(settings.pointerMode == .nativeTouch && canSendInput)
+        nativeTouch.setEnabled(display.mode.usesVideo && settings.pointerMode == .nativeTouch && canSendInput)
     }
 
     func retryNativeTouch() {
@@ -420,12 +445,14 @@ final class SessionModel {
         retryTask?.cancel()
         healthTask?.cancel()
         input.releaseAll()
+        input.usesRelativePointer = false
         nativeTouch.disconnect()
         input.supportsFunctionModifier = false
         channel?.finish()
         channel = nil
         health = nil
         hasVideo = false
+        trackpadReady = false
         canControl = false
         sessionAuthorized = false; awaitingApproval = false
         supportsClipboard = false; clipboard.disconnect()

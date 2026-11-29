@@ -52,7 +52,7 @@ struct RemoteSessionView: View {
         .overlay(alignment: .topLeading) {
             // Keep the text field in place so folding preserves marked text.
             RemoteKeyboardField(input: model.input, focused: $keyboardFocused, keyboard: $keyboard,
-                                enabled: model.canControl && model.hasVideo,
+                                enabled: model.canControl && model.hasStartedWorkspace,
                                 controlsEnabled: model.canSendInput,
                                 softwareKeyboardVisible: keyboardPresentation.hasSoftwareKeys,
                                 requestedControlsOwner: requestedKeyboardControls,
