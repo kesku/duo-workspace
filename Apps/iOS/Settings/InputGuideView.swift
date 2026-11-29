@@ -2,19 +2,20 @@ import SwiftUI
 
 struct InputGuideView: View {
     let settings: AppSettings
+    var trackpadOnly = false
 
     var body: some View {
         List {
-            if settings.pointerMode == .nativeTouch {
+            if !trackpadOnly, settings.pointerMode == .nativeTouch {
                 Section("Native touch") {
                     Text("Touch the Mac image directly with up to five fingers. macOS handles taps, dragging and multi-finger gestures.")
                     Text("Mac controls can expand when touched.")
                 }
             } else {
               Section("Point & click") {
-                LabeledContent("Move pointer", value: settings.pointerMode == .direct ? "Touch the Mac image" : "Slide one finger")
+                LabeledContent("Move pointer", value: !trackpadOnly && settings.pointerMode == .direct ? "Touch the Mac image" : "Slide one finger")
                 LabeledContent("Click", value: "Tap once")
-                if settings.pointerMode == .direct {
+                if !trackpadOnly && settings.pointerMode == .direct {
                     LabeledContent("Double-tap") { Text(settings.touchDoubleTapAction.title) }
                 } else {
                     LabeledContent("Double-click", value: "Tap twice")

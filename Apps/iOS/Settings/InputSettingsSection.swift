@@ -2,15 +2,16 @@ import SwiftUI
 
 struct InputSettingsSection: View {
     @Bindable var settings: AppSettings
+    var trackpadOnly = false
     var nativeTouch: SessionNativeTouch?
     var retryNativeTouch: (() -> Void)?
 
     var body: some View {
         Section {
-            PointerModePicker(settings: settings)
-            if settings.pointerMode == .nativeTouch {
+            if !trackpadOnly { PointerModePicker(settings: settings) }
+            if !trackpadOnly, settings.pointerMode == .nativeTouch {
                 NativeTouchInfo(session: nativeTouch, retry: retryNativeTouch)
-            } else if settings.pointerMode == .direct {
+            } else if !trackpadOnly, settings.pointerMode == .direct {
                 AdaptiveFormPicker("Double-tap", selection: $settings.touchDoubleTapAction) {
                     ForEach(TouchDoubleTapAction.allCases, id: \.self) { action in
                         Text(action.title).tag(action)
@@ -31,11 +32,11 @@ struct InputSettingsSection: View {
             Toggle("Show trackpad hints", isOn: $settings.showHints)
         } header: { Text("Input") }
         footer: {
-            if settings.pointerMode == .nativeTouch {
+            if !trackpadOnly, settings.pointerMode == .nativeTouch {
                 Text("Trackpad speed and scrolling settings apply to the lower tabletop trackpad.")
-            } else if settings.pointerMode == .direct {
+            } else if !trackpadOnly, settings.pointerMode == .direct {
                 Text("Tap the Mac image to click there. Hold to drag. Scroll with two fingers. The tabletop trackpad stays relative.")
-            } else {
+            } else if !trackpadOnly {
                 Text("Slide one finger to move the pointer. Tap to click. Hold to drag. Scroll with two fingers.")
             }
         }

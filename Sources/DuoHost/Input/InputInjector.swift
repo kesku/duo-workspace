@@ -8,6 +8,7 @@ public final class InputInjector {
     public var displayID:CGDirectDisplayID=CGMainDisplayID()
     public var routesKeyboardToRemoteWindow=false
     var nativeTouchActive = false
+    var usesRelativePointer = false
     public private(set) var keyboardTargetPID:pid_t?
     private let keyboardDelivery = KeyboardDeliveryQueue()
     private var held=Set<UInt16>()
@@ -23,7 +24,8 @@ public final class InputInjector {
     }
 
     private var pointer:CGPoint {
-        RemotePointerLocation.point(x: pointerX, y: pointerY, in: CGDisplayBounds(displayID))
+        if usesRelativePointer, let current = CGEvent(source: nil)?.location { return current }
+        return RemotePointerLocation.point(x: pointerX, y: pointerY, in: CGDisplayBounds(displayID))
     }
     private var flags:CGEventFlags {
         MacKeyEvents.flags(for: held)
@@ -32,6 +34,15 @@ public final class InputInjector {
         guard input.isValid,AXIsProcessTrusted() else{return}
         if [.move,.leftDown,.leftUp,.rightClick].contains(input.kind) {pointerX=input.x!;pointerY=input.y!}
         switch input.kind {
+        case .relativeMove:
+            guard usesRelativePointer else { return }
+            var count: UInt32 = 0
+            guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return }
+            var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
+            guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return }
+            let target = RelativePointerLocation.moved(from: pointer, dx: input.x!, dy: input.y!,
+                                                       displays: displays.prefix(Int(count)).map(CGDisplayBounds))
+            mouse(mouseDown ? .leftMouseDragged : .mouseMoved, point: target, button: .left)
         case .move:mouse(mouseDown ? .leftMouseDragged:.mouseMoved,point:pointer,button:.left)
         case .leftDown:selectKeyboardTarget(at:pointer);mouseDown=true;mouse(.leftMouseDown,point:pointer,button:.left,count:input.clickCount ?? 1)
         case .leftUp:mouseDown=false;mouse(.leftMouseUp,point:pointer,button:.left,count:input.clickCount ?? 1)
@@ -59,7 +70,7 @@ public final class InputInjector {
         case .releaseAll:releaseAll()
         }
     }
-    public func reset() {releaseAll();keyboardTargetPID=nil;pointerX=0.5;pointerY=0.5}
+    public func reset() {releaseAll();usesRelativePointer=false;keyboardTargetPID=nil;pointerX=0.5;pointerY=0.5}
     func prepareForReplay(_ event: InputEvent) async throws {
         if [.releaseAll, .leftDown, .rightClick].contains(event.kind) {
             try await waitForKeyboardDelivery()

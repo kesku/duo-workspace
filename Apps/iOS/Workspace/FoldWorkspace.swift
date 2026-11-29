@@ -21,13 +21,14 @@ struct FoldWorkspace: View {
             let lowerHeight = geometry.size.height - (division.map { $0.frame.maxY + $0.margins.bottom } ?? geometry.size.height)
             let requestedControls = KeyboardControlsOwner.preferred(division: division?.frame,
                 lowerPaneCanFitControls: lowerHeight >= controlMinimum,
-                inputEnabled: model.canControl && model.hasVideo,
+                inputEnabled: model.canControl && model.hasStartedWorkspace,
                 prefersNativeAccessibility: prefersNativeKeyboardControls)
             let tabletop = WorkspaceLayoutPolicy.usesTabletopPanes(division: division?.frame, keyboardMode: keyboard,
                                                        softwareKeyboardVisible: keyboardPresentation.hasSoftwareKeys,
-                                                       inputEnabled: model.canControl && model.hasVideo,
+                                                       inputEnabled: model.canControl && model.hasStartedWorkspace,
                                                        controlsVisible: chrome.reservesControlPane,
                                                        lowerPaneCanFitControls: lowerHeight >= controlMinimum)
+                && (model.display.mode.usesVideo || keyboard)
             let context = WorkspaceViewportContext(rootSize: geometry.size, layout: tabletop ? .tabletop : .canvas,
                                                    keyboardMode: keyboard, keyboardPresentation: keyboardPresentation)
             ZStack {

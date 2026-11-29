@@ -47,6 +47,11 @@ final class SessionDisplay {
 
     func connectionApproved(adaptive: Bool, maximumDetail: Bool) {
         authorized = true
+        if !mode.usesVideo {
+            helloSent = true
+            sendHello?(ClientHello(mode: .trackpad, width: 0, height: 0))
+            return
+        }
         supportsAdaptiveDisplay = adaptive
         quality = requestedQuality
         qualityLimitedByHost = quality == .maximum && !maximumDetail

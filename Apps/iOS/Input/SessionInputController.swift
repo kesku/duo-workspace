@@ -8,6 +8,7 @@ final class SessionInputController {
     private(set) var isScrolling = false
     private(set) var modifiers = Set<RemoteModifier>()
     var supportsFunctionModifier = false
+    var usesRelativePointer = false
     var composition = ""
     private(set) var keyboardResetID: UInt64 = 0
     @ObservationIgnored var emit: ((InputEvent) -> Void)?
@@ -26,12 +27,21 @@ final class SessionInputController {
 
     func move(_ delta: CGPoint, in size: CGSize) {
         if state.isScrolling { scroll(delta); return }
+        if usesRelativePointer {
+            guard delta.x.isFinite, delta.y.isFinite else { return }
+            send([InputEvent(.relativeMove, x: min(1000, max(-1000, delta.x * settings.pointerSpeed)),
+                             y: min(1000, max(-1000, delta.y * settings.pointerSpeed)))])
+            return
+        }
         send(state.move(dx: delta.x * settings.pointerSpeed, dy: delta.y * settings.pointerSpeed,
                         width: size.width, height: size.height))
     }
     func finishScroll() { send(state.finishScroll()) }
     func finishNativeTouch() { send(state.finishNativeTouch()) }
-    func move(to point: CGPoint) { send(state.move(toX: point.x, y: point.y)) }
+    func move(to point: CGPoint) {
+        guard !usesRelativePointer else { return }
+        send(state.move(toX: point.x, y: point.y))
+    }
     func rememberNativeTouch(_ contact: NativeTouchContact) {
         state.rememberPosition(x: contact.x, y: contact.y)
     }
@@ -41,6 +51,7 @@ final class SessionInputController {
     }
     func nudgePointer(dx: Double, dy: Double) {
         if state.isScrolling { send(state.toggleScroll()) }
+        if usesRelativePointer { move(CGPoint(x: dx * 10, y: dy * 10), in: .zero); return }
         send(state.move(dx: dx * 0.01 * settings.pointerSpeed, dy: dy * 0.01 * settings.pointerSpeed,
                         width: 1, height: 1))
     }
