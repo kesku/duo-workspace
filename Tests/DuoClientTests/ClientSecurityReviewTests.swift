@@ -78,7 +78,7 @@ struct ClientSecurityReviewTests {
         model.input.type("must not send while capture is unavailable")
         model.display.reportViewport(CGSize(width: 669, height: 917))
         RecoveryVideoFixture.send(to: channel)
-        try await eventually { model.receivedFrames == 2 }
+        try await eventually { model.video.receivedFrames == 2 }
         try await Task.sleep(for: .milliseconds(450))
         #expect(model.state == .waitingForFrame && !model.canSendInput)
         #expect(harness.inputs.count == before)

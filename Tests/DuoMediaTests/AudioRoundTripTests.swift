@@ -3,6 +3,14 @@ import Testing
 import DuoCore
 
 struct AudioRoundTripTests {
+    @Test func rejectsUnsupportedAudioFormatAndOversizedCookie() throws {
+        let mono = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        #expect(throws: AudioCodecError.invalidFormat) { try AACAudioEncoder(format: mono) }
+        let cookie = Data(repeating: 0, count: 4097)
+        #expect(!AudioFrame(stream: UUID(), index: 0, time: 0, cookie: cookie, data: Data([1])).isValid)
+        #expect(throws: AudioCodecError.invalidFormat) { try AACAudioDecoder(cookie: cookie) }
+    }
+
     @Test func nativeAACPreservesStereoSignalAndResetsAfterSilenceGap() throws {
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
         let encoder = try AACAudioEncoder(format: format)

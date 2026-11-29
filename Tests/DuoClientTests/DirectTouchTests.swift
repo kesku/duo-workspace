@@ -88,18 +88,25 @@ struct DirectTouchTests {
         #expect(!ControlsRevealGesture.startsAtEdge(CGPoint(x: 0, y: 200), in: bounds))
     }
     @Test func coordinatesFollowCenteredVideoAcrossWorkspaceShapes() throws {
-        for size in [CGSize(width: 466, height: 678), CGSize(width: 669, height: 951),
-                     CGSize(width: 951, height: 669), CGSize(width: 669, height: 440)] {
-            for aspect in [16.0 / 9, 1.6, 0.75, 1] {
-                let bounds = CGRect(origin: CGPoint(x: 5, y: 9), size: size)
-                let image = try #require(DesktopTouchGeometry.imageRect(in: bounds, aspect: aspect))
-                #expect(abs(image.midX - bounds.midX) < 0.0001)
-                #expect(abs(image.midY - bounds.midY) < 0.0001)
-                let point = CGPoint(x: image.minX + image.width * 0.25, y: image.minY + image.height * 0.75)
-                let mapped = try #require(DesktopTouchGeometry.normalized(point, in: bounds, aspect: aspect))
-                #expect(abs(mapped.x - 0.25) < 0.0001)
-                #expect(abs(mapped.y - 0.75) < 0.0001)
-            }
+        let examples: [(bounds: CGRect, aspect: Double, image: CGRect, point: CGPoint)] = [
+            (CGRect(x: 0, y: 0, width: 400, height: 400), 2,
+             CGRect(x: 0, y: 100, width: 400, height: 200), CGPoint(x: 100, y: 250)),
+            (CGRect(x: 5, y: 9, width: 400, height: 400), 0.5,
+             CGRect(x: 105, y: 9, width: 200, height: 400), CGPoint(x: 155, y: 309)),
+            (CGRect(x: 5, y: 9, width: 400, height: 600), 1,
+             CGRect(x: 5, y: 109, width: 400, height: 400), CGPoint(x: 105, y: 409)),
+            (CGRect(x: 0, y: 0, width: 960, height: 600), 1.6,
+             CGRect(x: 0, y: 0, width: 960, height: 600), CGPoint(x: 240, y: 450)),
+            (CGRect(x: 0, y: 0, width: 960, height: 600), 0.75,
+             CGRect(x: 255, y: 0, width: 450, height: 600), CGPoint(x: 367.5, y: 450)),
+            (CGRect(x: 0, y: 0, width: 600, height: 960), 1.6,
+             CGRect(x: 0, y: 292.5, width: 600, height: 375), CGPoint(x: 150, y: 573.75))
+        ]
+        for example in examples {
+            #expect(DesktopTouchGeometry.imageRect(in: example.bounds, aspect: example.aspect) == example.image)
+            let mapped = try #require(DesktopTouchGeometry.normalized(example.point, in: example.bounds, aspect: example.aspect))
+            #expect(abs(mapped.x - 0.25) < 0.0001)
+            #expect(abs(mapped.y - 0.75) < 0.0001)
         }
     }
 

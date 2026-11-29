@@ -141,7 +141,6 @@ public final class DeviceAccessController {
               !request.isExpired(now: Date(), uptime: uptime()), var next = registry, let revocations else { deny(id); return }
         let deviceID = LocalIdentity.identifier(request.publicKeyPin)
         do {
-            // Save denial first so a failed approval write leaves access blocked.
             let held = deniedIDs.union([deviceID])
             try revocations.save(held)
             deniedIDs = held

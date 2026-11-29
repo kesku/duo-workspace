@@ -41,7 +41,14 @@ struct AdaptiveDesktopTests {
             let initial = try #require(shape.desktop(viewportWidth: 951, viewportHeight: 669))
             for (width, height) in [(951.0, 669.0), (669, 951), (669, 400), (466, 678), (80, 80), (3200, 1800)] {
                 let desktop = try #require(shape.desktop(viewportWidth: width, viewportHeight: height))
-                let expected = shape.aspectRatio ?? width / height
+                let expected: Double
+                if shape == .automatic { expected = width / height }
+                else {
+                    let advertised = shape.rawValue.split(separator: ":").compactMap { Double($0) }
+                    let numerator = try #require(advertised.first)
+                    let denominator = try #require(advertised.last)
+                    expected = numerator / denominator
+                }
                 if shape != .automatic { #expect(desktop == initial) }
                 #expect(desktop.isValid)
                 #expect(min(desktop.width, desktop.height) >= 526)

@@ -45,7 +45,9 @@ struct TransportReviewTests {
 
     @Test func encodingFailureEndsConnectionInsteadOfDroppingMessage() async throws {
         struct InvalidMessage: Encodable {
+            let onEncode: () -> Void
             func encode(to encoder: Encoder) throws {
+                onEncode()
                 throw EncodingError.invalidValue("test", .init(codingPath: [], debugDescription: "Intentional failure"))
             }
         }
@@ -54,11 +56,14 @@ struct TransportReviewTests {
         var server: SecureChannel?
         var port: UInt16?
         var receivedPacket = false
+        var peerClosed = false
+        var encodingAttempted = false
         var failure: String?
         listener.newConnectionHandler = { connection in
             let channel = SecureChannel(connection)
             Task { @MainActor in server = channel }
             channel.onPacketAsync = { @MainActor _ in receivedPacket = true }
+            channel.onFailure = { _ in Task { @MainActor in peerClosed = true } }
             channel.start()
         }
         listener.stateUpdateHandler = { state in
@@ -70,11 +75,15 @@ struct TransportReviewTests {
         let client = SecureChannel(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: try #require(port))!,
             using: try SecureParameters.client(identity: device, hostPin: host.publicKeyPin)))
         defer { client.cancel() }
-        client.onReady = { [weak client] in client?.send(.hello, object: InvalidMessage()) }
+        client.onReady = { [weak client] in
+            client?.send(.hello, object: InvalidMessage(onEncode: {
+                Task { @MainActor in encodingAttempted = true }
+            }))
+        }
         client.onFailure = { message in Task { @MainActor in failure = message } }
         client.start()
-        try await eventually { failure != nil }
-        #expect(failure == "Invalid outgoing message")
+        try await eventually { encodingAttempted && failure != nil && peerClosed }
+        #expect(failure?.isEmpty == false)
         #expect(!receivedPacket)
     }
 

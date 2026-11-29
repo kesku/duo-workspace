@@ -157,7 +157,6 @@ struct InterfaceAccessibilityTests {
         gesture.reportedState = .changed
         gesture.reportedTranslation = CGPoint(x: 0, y: 20)
         control.pan(gesture)
-        // A mode change before the final touch must not strand the modifier.
         input.toggleScroll()
         gesture.reportedState = .ended
         control.pan(gesture)

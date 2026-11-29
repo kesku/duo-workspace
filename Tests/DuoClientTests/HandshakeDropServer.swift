@@ -25,7 +25,6 @@ final class HandshakeDropServer {
                 self.connectionCount += 1
                 connection.stateUpdateHandler = { [weak connection] state in
                     guard case .ready = state, let connection else { return }
-                    // Read ClientHello, then send TCP EOF without TLS close_notify.
                     // This exercises a TLS-domain closure, not only ECONNRESET.
                     connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak connection] _, _, _, _ in
                         connection?.send(content: nil, contentContext: .finalMessage, isComplete: true,

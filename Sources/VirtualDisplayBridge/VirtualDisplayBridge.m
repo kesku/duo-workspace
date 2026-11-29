@@ -97,8 +97,6 @@ int32_t DuoSelectDisplaySize(void *handle, uint32_t width, uint32_t height, uint
             }
             result = error == kCGErrorSuccess ? DuoDisplaySelectionConfigured : DuoDisplaySelectionFailed;
         }
-        // CoreGraphics mode objects are scoped to this operation, never held
-        // across a sleep or past release of the virtual display.
         CFRelease(modes);
         return result;
     }

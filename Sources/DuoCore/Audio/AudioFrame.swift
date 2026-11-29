@@ -13,6 +13,6 @@ public struct AudioFrame: Codable, Sendable {
     }
 
     public var isValid: Bool {
-        time.isFinite && time >= 0 && cookie.count <= 4096 && !data.isEmpty && data.count <= 16 * 1024
+        time.isFinite && time >= 0 && cookie.count <= AudioStreamFormat.maximumCookieBytes && !data.isEmpty && data.count <= 16 * 1024
     }
 }

@@ -1,7 +1,6 @@
 import Foundation
 import ScreenCaptureKit
 
-/// Classifies capture errors separately from connection failures.
 public struct CaptureFailure: Error, LocalizedError, Sendable {
     public let domain: String
     public let code: Int

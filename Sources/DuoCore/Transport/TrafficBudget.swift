@@ -1,12 +1,11 @@
 import Foundation
 
-/// Bounds callback work before packets can queue work on the UI actor.
 public struct TrafficBudget: Sendable {
     private var tokens: Double
     private let capacity: Double
     private let rate: Double
     private var lastUpdate: TimeInterval?
-    public init(capacity: Int = 600, perSecond: Int = 300) {
+    public init(capacity: Int = TransportTrafficPolicy.burstPackets, perSecond: Int = TransportTrafficPolicy.packetsPerSecond) {
         self.capacity = Double(capacity); rate = Double(perSecond); tokens = Double(capacity)
     }
     public mutating func consume(now: TimeInterval) -> Bool {

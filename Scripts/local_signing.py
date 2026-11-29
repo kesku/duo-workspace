@@ -146,7 +146,6 @@ class LocalSigner:
         return self.fingerprint
 
     def validate_files(self):
-        # Reject symlinks before reading signing material.
         read_owned_file(self.keychain, limit=32 * 1024 * 1024)
         read_owned_file(self.certificate)
         password_data = read_owned_file(self.password_file, limit=1024).rstrip(b"\r\n")
@@ -241,7 +240,6 @@ class LocalSigner:
         if info.get("CFBundleExecutable") != "DuoWorkspaceHost":
             raise SigningError("This signing command only accepts the Duo Workspace Host bundle.")
         self.ensure(guard_app=app)
-        # Sign nested code explicitly before signing the app bundle.
         nested = sorted(app.rglob("*.dylib"), key=lambda path: len(path.parts), reverse=True)
         frameworks = sorted(app.rglob("*.framework"), key=lambda path: len(path.parts), reverse=True)
         for path in nested + frameworks:

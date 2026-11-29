@@ -16,7 +16,7 @@ struct MacKeysMenu: View {
                 ForEach(RemoteModifier.allCases, id: \.self) { modifier in
                     Toggle(isOn: $input[dynamicMember: \.[held: modifier]]) { Text(modifier.name) }
                         .menuActionDismissBehavior(.disabled)
-                        .disabled(modifier == .function && !input.supportsFunctionModifier)
+                        .disabled(!input.supports(modifier))
                 }
             }
             Section("Shortcuts") {

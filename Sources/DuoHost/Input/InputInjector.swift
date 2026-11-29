@@ -3,14 +3,13 @@ import AppKit
 import CoreGraphics
 import DuoCore
 
+@MainActor
 public final class InputInjector {
     public var displayID:CGDirectDisplayID=CGMainDisplayID()
     public var routesKeyboardToRemoteWindow=false
     var nativeTouchActive = false
     public private(set) var keyboardTargetPID:pid_t?
-    private var pendingKeyboard=[CGEvent]()
-    private var keyboardActivationPending=false
-    private var keyboardGeneration=0
+    private let keyboardDelivery = KeyboardDeliveryQueue()
     private var held=Set<UInt16>()
     private var globalModifiers=Set<UInt16>()
     private var mouseDown=false
@@ -42,7 +41,6 @@ public final class InputInjector {
         case .scroll:
             if let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:2,wheel1:Int32(input.y!),wheel2:Int32(input.x!),wheel3:0) {
                 event.location=pointer;event.flags=flags
-                // Route wheel input to the remote pointer's location.
                 mouse(.mouseMoved,point:pointer,button:.left)
                 event.post(tap:.cghidEventTap)
             }
@@ -62,23 +60,20 @@ public final class InputInjector {
         }
     }
     public func reset() {releaseAll();keyboardTargetPID=nil;pointerX=0.5;pointerY=0.5}
-    @MainActor
-    func waitForKeyboardDelivery() async throws {
-        let deadline = ProcessInfo.processInfo.systemUptime + 1
-        while keyboardActivationPending {
-            try Task.checkCancellation()
-            guard ProcessInfo.processInfo.systemUptime < deadline else {
-                throw NSError(domain: "DuoInput", code: 1, userInfo: [NSLocalizedDescriptionKey: "Keyboard delivery timed out."])
-            }
-            try await Task.sleep(for: .milliseconds(10))
+    func prepareForReplay(_ event: InputEvent) async throws {
+        if [.releaseAll, .leftDown, .rightClick].contains(event.kind) {
+            try await waitForKeyboardDelivery()
         }
-        try Task.checkCancellation()
+    }
+
+    func waitForKeyboardDelivery() async throws {
+        try await keyboardDelivery.waitForDelivery()
     }
     public func releaseAll() {
-        keyboardGeneration += 1;pendingKeyboard.removeAll();keyboardActivationPending=false
+        keyboardDelivery.cancel()
         let keys=held;held.removeAll()
         for code in keys {
-            guard let event=makeKey(code,down:false) else{continue}
+            guard let event=MacKeyEvents.make(code, down: false, held: held) else{continue}
             // Releases must not activate another app or remain in a delay queue.
             if globalModifiers.contains(code) { event.post(tap:.cghidEventTap) }
             else if let pid=keyboardTargetPID {event.postToPid(pid)} else {event.post(tap:.cghidEventTap)}
@@ -87,10 +82,7 @@ public final class InputInjector {
         if mouseDown {mouse(.leftMouseUp,point:pointer,button:.left)}
         mouseDown=false
     }
-    private func makeKey(_ code:UInt16,down:Bool)->CGEvent? {
-        MacKeyEvents.make(code, down: down, held: held)
-    }
-    private func key(_ code:UInt16,down:Bool) {if let event=makeKey(code,down:down) {postKeyboard(event)}}
+    private func key(_ code:UInt16,down:Bool) {if let event=MacKeyEvents.make(code, down: down, held: held) {postKeyboard(event)}}
     private func mouse(_ type:CGEventType,point:CGPoint,button:CGMouseButton,count:Int=1) {
         let event=CGEvent(mouseEventSource:nil,mouseType:type,mouseCursorPosition:point,mouseButton:button)
         event?.flags=flags;event?.setIntegerValueField(.mouseEventClickState,value:Int64(count));event?.post(tap:.cghidEventTap)
@@ -116,16 +108,9 @@ public final class InputInjector {
         guard routesKeyboardToRemoteWindow else{event.post(tap:.cghidEventTap);return}
         // Virtual-display keys need a target process to avoid typing into the host's active app.
         guard let pid=keyboardTargetPID,let app=NSRunningApplication(processIdentifier:pid),!app.isTerminated else{return}
-        if app.isActive && !keyboardActivationPending {event.postToPid(pid);return}
-        pendingKeyboard.append(event)
-        guard !keyboardActivationPending else{return}
-        keyboardActivationPending=true
-        let generation=keyboardGeneration
-        app.activate(options:[])
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.12) {[weak self] in
-            guard let self,self.keyboardGeneration==generation else{return}
-            let events=self.pendingKeyboard;self.pendingKeyboard.removeAll();self.keyboardActivationPending=false
-            for event in events {event.postToPid(pid)}
+        if app.isActive && !keyboardDelivery.isPending {event.postToPid(pid);return}
+        keyboardDelivery.enqueue(event, activate: { app.activate(options: []) }) { events in
+            for event in events { event.postToPid(pid) }
         }
     }
 }

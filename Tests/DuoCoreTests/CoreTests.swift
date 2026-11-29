@@ -3,11 +3,14 @@ import XCTest
 
 final class CoreTests:XCTestCase {
     func testFragmentedAndCoalescedPackets() throws {
-        let a=try Packet(kind:.hello,sequence:1,payload:Data("hello".utf8)).encoded()
-        let b=try Packet(kind:.ping,sequence:2,payload:Data()).encoded()
+        let a = Data([1, 1, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1] + Array("hello".utf8))
+        let b = Data([1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2])
+        XCTAssertEqual(try Packet(kind: .hello, sequence: 1, payload: Data("hello".utf8)).encoded(), a)
+        XCTAssertEqual(try Packet(kind: .ping, sequence: 2, payload: Data()).encoded(), b)
         var parser=PacketDecoder();var found=[Packet]()
-        for byte in a { found += try parser.append(Data([byte])) }
-        found += try parser.append(b)
+        for byte in a.dropLast() { found += try parser.append(Data([byte])) }
+        found += try parser.append(Data(a.suffix(1)) + b)
+        XCTAssertEqual(found.map(\.kind), [.hello, .ping])
         XCTAssertEqual(found.count,2);XCTAssertEqual(found[0].payload,Data("hello".utf8));XCTAssertEqual(found[1].sequence,2)
     }
     func testRejectsOversizedBeforeBodyArrives() throws {

@@ -10,15 +10,18 @@ actor NativeTouchDeviceDelegate: HIDVirtualDeviceDelegate {
                           id: HIDReportID?, data: Data) async throws { throw ReportError.unsupported }
     func hidVirtualDevice(_ device: HIDVirtualDevice, receivedGetReportRequestOfType type: HIDReportType,
                           id: HIDReportID?, maxSize: Int) async throws -> Data {
-        guard type == .feature, id?.rawValue == 2, maxSize >= 1 else { throw ReportError.unsupported }
+        guard type == .feature, id?.rawValue == NativeTouchDescriptor.contactCountReportID, maxSize >= 1 else { throw ReportError.unsupported }
         let maximum = UInt8(NativeTouchFrame.maximumContacts)
-        return maxSize == 1 ? Data([maximum]) : Data([2, maximum])
+        return maxSize == 1 ? Data([maximum]) : Data([NativeTouchDescriptor.contactCountReportID, maximum])
     }
 }
 
 @MainActor
 @available(macOS 15, *)
 final class SystemNativeTouchDevice: NativeTouchDevice {
+    private static let transitionInterval: TimeInterval = 0.06
+    private static let shutdownDrainInterval: TimeInterval = transitionInterval + 0.01
+
     struct Slot {
         var finger: NativeTouchContact
         let hidID: UInt8
@@ -106,7 +109,7 @@ final class SystemNativeTouchDevice: NativeTouchDevice {
         if let device {
             let lifted = report()
             if lifted != lastSentReport { try? await device.dispatchInputReport(data: lifted, timestamp: .now) }
-            try? await Task.sleep(for: .milliseconds(70))
+            try? await Task.sleep(for: .seconds(Self.shutdownDrainInterval))
             slots = Array(repeating: nil, count: NativeTouchFrame.maximumContacts)
             try? await device.dispatchInputReport(data: report(), timestamp: .now)
         }
@@ -128,7 +131,7 @@ final class SystemNativeTouchDevice: NativeTouchDevice {
         // AppKit needs time to consume each contact transition's change mask.
         guard now >= transitionDeadline else { return }
         for index in slots.indices {
-            if let slot = slots[index], !slot.down, let lifted = slot.liftedAt, now-lifted >= 0.06 { slots[index] = nil }
+            if let slot = slots[index], !slot.down, let lifted = slot.liftedAt, now-lifted >= Self.transitionInterval { slots[index] = nil }
         }
         if let desired = pending.first {
             if !allowed(desired) { releaseAll() }
@@ -164,7 +167,7 @@ final class SystemNativeTouchDevice: NativeTouchDevice {
             try await device.dispatchInputReport(data: data, timestamp: .now)
             if downIDs != lastDownIDs {
                 // Let the native Dock edge recognizer's 150 ms start window expire for an in-image resize.
-                let delay = down.first?.edgeGesture == .windowResize ? 0.175 : 0.06
+                let delay = down.first?.edgeGesture == .windowResize ? 0.175 : Self.transitionInterval
                 transitionDeadline = ProcessInfo.processInfo.systemUptime + delay
             }
             lastDownIDs = downIDs; lastSentReport = data
@@ -173,7 +176,7 @@ final class SystemNativeTouchDevice: NativeTouchDevice {
     }
 
     private func report() -> Data {
-        var bytes: [UInt8] = [1]
+        var bytes: [UInt8] = [NativeTouchDescriptor.inputReportID]
         // Pack valid contacts first; gaps trigger AppKit's "Missing Touches" assertion.
         let occupied = slots.compactMap { $0 }
         for index in 0..<NativeTouchFrame.maximumContacts {

@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct SessionFrameCount: View {
-    let model: SessionModel
+    let video: SessionVideo
 
     var body: some View {
-        LabeledContent("Frames received") { Text(model.receivedFrames, format: .number).monospacedDigit() }
+        LabeledContent("Frames received") { Text(video.receivedFrames, format: .number).monospacedDigit() }
     }
 }

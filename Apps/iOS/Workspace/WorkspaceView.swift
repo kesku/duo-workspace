@@ -10,13 +10,13 @@ struct WorkspaceView: View {
         ZStack {
             ZStack {
                 Color.black
-                SampleVideoView(renderer: model.renderer, isActive: model.display.viewportContext == viewportContext,
+                SampleVideoView(renderer: model.video.renderer, isActive: model.display.viewportContext == viewportContext,
                                 isCurrentContext: { model.display.viewportContext == viewportContext }) {
                     model.display.reportViewport($0, display: $1, context: viewportContext)
                 }
                     .accessibilityHidden(true)
                 PointerSurface(input: model.input, enabled: model.canSendInput,
-                               mode: model.workspacePointerMode, frameAspect: model.frameAspect,
+                               mode: model.workspacePointerMode, frameAspect: model.video.frameAspect,
                                nativeTouch: model.nativeTouch,
                                nativeTouchCancellationID: model.nativeTouch.cancellationID,
                                doubleTapAction: model.settings.touchDoubleTapAction, revealControls: revealControls,

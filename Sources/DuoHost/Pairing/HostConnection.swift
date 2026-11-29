@@ -19,6 +19,10 @@ final class HostConnection {
     var purpose = ConnectionPurpose.workspace
     var files: HostFileSession?
     init(channel: SecureChannel) { self.channel = channel }
+    func renewReconfiguration(now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        reconfiguringUntil = now + 8
+    }
+
     func isExpired(now: TimeInterval, captureStarted: Bool) -> Bool {
         if let deadline = reconfiguringUntil { return now > deadline || now - lastMessage > 12 }
         if waitingApproval { return false } // The approval controller owns this deadline.

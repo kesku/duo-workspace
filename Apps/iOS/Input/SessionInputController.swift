@@ -53,8 +53,12 @@ final class SessionInputController {
     func beginDrag() { send(state.beginDrag()) }
     func endDrag() { send(state.endDrag()) }
     func toggleScroll() { send(state.toggleScroll()) }
+    func supports(_ modifier: RemoteModifier) -> Bool {
+        modifier != .function || supportsFunctionModifier
+    }
+
     func modifier(_ modifier: RemoteModifier) {
-        guard modifier != .function || supportsFunctionModifier else { return }
+        guard supports(modifier) else { return }
         send(state.toggleModifier(modifier))
     }
     subscript(held modifier: RemoteModifier) -> Bool {

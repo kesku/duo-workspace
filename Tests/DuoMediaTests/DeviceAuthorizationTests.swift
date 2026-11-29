@@ -48,7 +48,7 @@ struct DeviceAuthorizationTests {
         let channel = SecureChannel(NWConnection(host: "127.0.0.1", port: 9, using: try SecureParameters.client(identity: identity, hostPin: identity.publicKeyPin)))
         let session = HostConnection(channel: channel)
         session.authorized = true; session.authorizedAt = 1; session.lastMessage = 100
-        session.reconfiguringUntil = 108
+        session.renewReconfiguration(now: 100)
         #expect(!session.isExpired(now: 102, captureStarted: false))
         #expect(session.isExpired(now: 109, captureStarted: false))
     }

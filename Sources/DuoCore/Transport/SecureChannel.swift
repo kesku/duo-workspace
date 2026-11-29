@@ -104,8 +104,6 @@ public final class SecureChannel: @unchecked Sendable {
         queue.async { [self] in closed = true; connection.cancel() }
     }
 
-    /// The queue is a barrier: already queued releases are drained, later sends
-    /// are rejected, and no further reads start after a planned disconnect.
     public func finish() {
         queue.async { [self] in
             guard !closed, !finishing else { return }

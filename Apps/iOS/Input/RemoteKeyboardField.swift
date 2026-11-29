@@ -29,7 +29,7 @@ struct RemoteKeyboardField: UIViewRepresentable {
         field.returnKeyType = .default
         field.delegate = context.coordinator
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
-        field.onBackspace = { [weak coordinator = context.coordinator] in coordinator?.input.press(51) }
+        field.onBackspace = { [weak coordinator = context.coordinator] in coordinator?.input.press(MacFunctionKey.delete.code) }
         field.onHardwareKey = { [weak coordinator = context.coordinator] key, flags in
             coordinator?.input.hardwareKey(key, modifiers: flags)
         }
@@ -186,7 +186,7 @@ struct RemoteKeyboardField: UIViewRepresentable {
             guard isAcceptingInput else { return false }
             guard field.markedTextRange == nil else { return true }
             changed(field)
-            input.press(36)
+            input.press(MacFunctionKey.enter.code)
             return false
         }
 
