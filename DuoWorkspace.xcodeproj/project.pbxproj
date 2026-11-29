@@ -245,6 +245,7 @@
 		82994BDC1FDC820147B03CB2 /* WorkspaceLayoutPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceLayoutPolicy.swift; sourceTree = "<group>"; };
 		83CDA62D8208BC4DEA0B9698 /* RemoteModifier+Presentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteModifier+Presentation.swift"; sourceTree = "<group>"; };
 		8472084C6452B9C3C068819E /* FilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesView.swift; sourceTree = "<group>"; };
+		8672423330BBF013006F3CFD /* DuoWorkspace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DuoWorkspace.entitlements; sourceTree = "<group>"; };
 		875FABE8E0EC7A6E9CA9E50A /* FoldWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldWorkspace.swift; sourceTree = "<group>"; };
 		8AB0D8FE119A014FC75239BF /* ControlsEdgeHints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlsEdgeHints.swift; sourceTree = "<group>"; };
 		91C367078CD17634F0E06AD0 /* SessionActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionActions.swift; sourceTree = "<group>"; };
@@ -346,6 +347,7 @@
 		0FF4CCF59DC394FA169DCBB4 = {
 			isa = PBXGroup;
 			children = (
+				8672423330BBF013006F3CFD /* DuoWorkspace.entitlements */,
 				A5562A246A4546ECABD39AD7 /* Configuration */,
 				C868BF15F6AD6323453115E3 /* DuoClientTests */,
 				E529C68BBF959D9E0A14B301 /* iOS */,
@@ -999,6 +1001,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DuoWorkspace.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
@@ -1052,6 +1055,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DuoWorkspace.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;

@@ -10,6 +10,7 @@ cp Drivers/DuoMicrophone/Info.plist "$bundle/Contents/Info.plist"
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 for arch in arm64 x86_64; do
     xcrun clang -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -Werror \
+        -Wconditional-uninitialized -Wimplicit-fallthrough -Wshorten-64-to-32 \
         -arch "$arch" -isysroot "$sdk" -mmacosx-version-min=14.0 -bundle -fvisibility=hidden \
         -I Sources/DuoMicrophoneBridge/include Drivers/DuoMicrophone/DuoMicrophone.c Drivers/DuoMicrophone/MicrophoneBuffer.c \
         -framework CoreAudio -framework CoreFoundation -o "$build/DuoMicrophone-$arch"
