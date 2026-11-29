@@ -7,7 +7,7 @@ struct PairingSection: View {
     @State private var address = ""
 
     var body: some View {
-        Section("Pair a device") {
+        HostSection("Pair a device") {
             Text("Create an invitation, then approve the device here to let it view and control your Mac.")
             if !host.access.isReady {
                 Text(host.access.message).foregroundStyle(.secondary)

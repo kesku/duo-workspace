@@ -6,7 +6,7 @@ struct PairingApprovalSection: View {
 
     var body: some View {
         if !access.pending.isEmpty {
-            Section("Device approval") {
+            HostSection("Device approval") {
                 ForEach(access.pending) { request in
                     VStack(alignment: .leading, spacing: 12) {
                         Label(request.name, systemImage: "iphone.and.arrow.forward")

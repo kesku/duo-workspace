@@ -8,11 +8,12 @@ struct MacCard: View {
     let forget: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 12) {
             MacIdentity(host: host, edit: edit, forget: forget)
+            Divider()
             WorkspaceLaunchActions(mode: host.mode, connect: connect)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .contain)
     }
 }

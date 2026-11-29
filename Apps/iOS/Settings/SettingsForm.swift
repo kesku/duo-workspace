@@ -59,6 +59,7 @@ struct SettingsForm: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 } header: { Text("About") }
             }
+        .listSectionSpacing(.custom(16))
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .modifier(VisibleSessionNavigationBar())
