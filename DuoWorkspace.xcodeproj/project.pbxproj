@@ -147,6 +147,7 @@
 		E4C80A390494E6A874DA44BE /* HostSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BBB3A4C628F2EC046B032BC /* HostSection.swift */; };
 		E54B7145439DAB9557FC4114 /* HostDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F2835928EC99652F6E27FE /* HostDetailView.swift */; };
 		E67D05A290812DDA8CEA8830 /* TabletopWorkspaceControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A82D27614E03297FAAA8224 /* TabletopWorkspaceControls.swift */; };
+		E749F86B5FB0F2D46C6C82EA /* DesktopZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6942B22739399C21DA1BF604 /* DesktopZoom.swift */; };
 		E81EF73329706E8B38D7C2A5 /* ModifierKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD107CA85AE9E63314A71AC /* ModifierKeys.swift */; };
 		EBF2A43F84F3B3F0C376981B /* VisibleSessionNavigationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 211BD5533DAE591CF88E56BA /* VisibleSessionNavigationBar.swift */; };
 		EC7006F2417E01D187BAC68E /* RegionContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F47A3336880A853BEEEDBB /* RegionContent.swift */; };
@@ -235,6 +236,7 @@
 		67282F0F66C179FE2AC895C0 /* TabletopControlDeck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabletopControlDeck.swift; sourceTree = "<group>"; };
 		67839FE319E52E5F75A7699A /* DockVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockVisibility.swift; sourceTree = "<group>"; };
 		68D84ADB15DA177EDBBC98F2 /* KeyboardPresenceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardPresenceView.swift; sourceTree = "<group>"; };
+		6942B22739399C21DA1BF604 /* DesktopZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopZoom.swift; sourceTree = "<group>"; };
 		6A841302018112E9B9697266 /* ConnectionOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionOverlay.swift; sourceTree = "<group>"; };
 		6ADB8D4E7BA7339B7153D286 /* SessionFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionFiles.swift; sourceTree = "<group>"; };
 		6B2506FFB2FF7FC1DC3AD2BF /* FunctionKeysMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FunctionKeysMenu.swift; sourceTree = "<group>"; };
@@ -457,6 +459,7 @@
 				6A841302018112E9B9697266 /* ConnectionOverlay.swift */,
 				8AB0D8FE119A014FC75239BF /* ControlsEdgeHints.swift */,
 				E7041A646A3FA4F146A6D598 /* ControlsRevealGesture.swift */,
+				6942B22739399C21DA1BF604 /* DesktopZoom.swift */,
 				A0994387DA621DFB89921A3A /* FlatWorkspace.swift */,
 				875FABE8E0EC7A6E9CA9E50A /* FoldWorkspace.swift */,
 				B740D39D19FC76D502BDDC9C /* KeyboardAvoidingRegion.swift */,
@@ -866,6 +869,7 @@
 				DA00BBEDB6392BABAF04D86A /* DesktopSizingOptions.swift in Sources */,
 				AF4987CC15739E5AE8E99A20 /* DesktopSizingPicker.swift in Sources */,
 				42673E31FB891508ADF9EDCE /* DesktopTouchGeometry.swift in Sources */,
+				E749F86B5FB0F2D46C6C82EA /* DesktopZoom.swift in Sources */,
 				F78839F5572F927CC75D5199 /* DuoWorkspaceApp.swift in Sources */,
 				090A812FEA50B95085EA1FDB /* FileTransferFailureText.swift in Sources */,
 				B227E1AE4999DE3977295EF7 /* FileTransferProgress.swift in Sources */,

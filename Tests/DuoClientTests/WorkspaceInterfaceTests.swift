@@ -6,6 +6,37 @@ import DuoCore
 
 @MainActor
 struct WorkspaceInterfaceTests {
+    @Test func magnifiedVideoAndDirectTouchShareTheSameCoordinates() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive })
+        let model = SessionModel()
+        let context = WorkspaceViewportContext(rootSize: scene.coordinateSpace.bounds.size, layout: .canvas,
+                                               keyboardMode: false, keyboardPresentation: .hidden)
+        model.display.zoom = DesktopZoom(scale: 2, offset: CGSize(width: 50, height: 0))
+        let host = UIHostingController(rootView: WorkspaceView(model: model, viewportContext: context))
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        host.view.layoutIfNeeded()
+
+        func descendant<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+            if let match = view as? T { return match }
+            return view.subviews.lazy.compactMap { descendant(type, in: $0) }.first
+        }
+        let video = try #require(descendant(VideoSurface.self, in: host.view))
+        let pointer = try #require(descendant(PointerPadView.self, in: host.view))
+        let image = try #require(DesktopTouchGeometry.imageRect(in: video.bounds, aspect: model.video.frameAspect))
+        let center = CGPoint(x: image.midX, y: image.midY)
+        let shown = video.convert(center, to: host.view)
+        let neighbor = video.convert(CGPoint(x: center.x + 10, y: center.y), to: host.view)
+        #expect(abs(neighbor.x - shown.x - 20) < 0.01)
+        let touched = pointer.convert(shown, from: host.view)
+        let normalized = try #require(DesktopTouchGeometry.normalized(touched, in: pointer.bounds, aspect: model.video.frameAspect))
+        #expect(abs(normalized.x - 0.5) < 0.0001 && abs(normalized.y - 0.5) < 0.0001)
+    }
+
     @Test func sceneActivationRestoresTheVideoSurfaceWithoutAnotherLayout() throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive })

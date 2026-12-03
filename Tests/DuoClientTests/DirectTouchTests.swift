@@ -5,6 +5,16 @@ import DuoCore
 
 @MainActor
 struct DirectTouchTests {
+    @Test func zoomKeepsLetterboxedMarginsCenteredAndCanReachBothDisplayEdges() {
+        let viewport = CGSize(width: 400, height: 600)
+        let zoom = DesktopZoom().adjusted(by: 2, translation: CGSize(width: 900, height: 900), in: viewport, aspect: 2)
+        #expect(zoom.scale == 2)
+        #expect(zoom.offset == CGSize(width: 200, height: 0))
+        let opposite = zoom.adjusted(by: 1, translation: CGSize(width: -900, height: -900), in: viewport, aspect: 2)
+        #expect(opposite.offset == CGSize(width: -200, height: 0))
+        #expect(opposite.adjusted(by: 0.25, translation: .zero, in: viewport, aspect: 2) == DesktopZoom())
+    }
+
     @Test func trackpadPreservesMovementBeforeGestureRecognition() throws {
         try withInput { _, _, control, view, events in
             let gesture = TestPanGesture()

@@ -290,6 +290,7 @@ final class SessionModel {
                     input.releaseHeldInput()
                 }
                 if status.captureRestarting == true {
+                    display.resetZoom()
                     audio.pause()
                     restoringCapture = true
                     recoveryFrameReceived = false

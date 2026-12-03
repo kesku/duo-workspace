@@ -50,7 +50,7 @@ Use as Display can resize the desktop. Automatic follows the available video are
 | Portrait | 3:4, 10:16, 9:16 |
 | Square | 1:1 |
 
-Control Mac keeps the physical display's dimensions.
+Control Mac keeps the physical display's dimensions. Choose Session → Adjust zoom, then pinch and drag the picture. Tap Done to control the Mac or Fit to see the whole desktop.
 
 Workspace size controls how much fits:
 

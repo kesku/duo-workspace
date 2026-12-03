@@ -22,6 +22,13 @@ struct SessionDetailsView: View {
                         NativeTouchInfo(session: model.nativeTouch, retry: model.retryNativeTouch)
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    if model.display.mode.usesVideo, model.hasVideo {
+                        Button("Adjust zoom", systemImage: "plus.magnifyingglass") {
+                            model.releaseInput()
+                            model.display.adjustingZoom = true
+                            close()
+                        }
+                    }
                     MacKeysMenu(input: model.input)
                         .disabled(!model.canSendInput)
                     Button("Release all keys & buttons", systemImage: "hand.raised", action: model.releaseInput)
