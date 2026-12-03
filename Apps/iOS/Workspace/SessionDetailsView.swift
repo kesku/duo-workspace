@@ -51,6 +51,14 @@ struct SessionDetailsView: View {
                 Section("Workspace") {
                     LabeledContent("Mac", value: model.active?.name ?? "Mac")
                     LabeledContent("Mode") { Text(model.display.mode.title) }
+                    if model.monitors.count > 1, let active = model.activeMonitor {
+                        Picker("Monitor", selection: Binding(get: { model.pendingMonitor ?? active }, set: model.selectMonitor)) {
+                            ForEach(model.monitors) { monitor in
+                                Text("\(monitor.name) · \(monitor.width) × \(monitor.height)").tag(monitor.id)
+                            }
+                        }
+                        .disabled(model.pendingMonitor != nil || model.state != .connected)
+                    }
                     LabeledContent("Status", value: model.message)
                     LabeledContent("Input", value: model.canControl ? "Enabled" : "View only")
                 }

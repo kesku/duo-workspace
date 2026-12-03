@@ -35,6 +35,8 @@ public final class HostController {
         return self.authorized(session) && self.access.approvedDevice(pin: pin)?.allowsControl == true
     })
     @ObservationIgnored private let wake = SessionWakeAssertion()
+    @ObservationIgnored private var switchingMonitor = false
+    @ObservationIgnored private var monitorChanges: Task<Void, Never>?
     @ObservationIgnored private var starting = false
     @ObservationIgnored private var canReceiveInput = false
     @ObservationIgnored private var activeAllowsControl = false
@@ -146,6 +148,17 @@ public final class HostController {
             } }
             listener = next
             next.start(queue: DispatchQueue(label: "DuoWorkspace.Listener"))
+            monitorChanges = Task { [weak self] in
+                for await _ in NotificationCenter.default.notifications(named: NSApplication.didChangeScreenParametersNotification).map({ _ in () }) {
+                    guard let self, let session = self.activeConnection, self.streamMode == .control,
+                          self.virtual == nil, !self.starting else { continue }
+                    if CGDisplayIsActive(self.activeDisplayID) == 0 {
+                        self.closeConnection(session.id, reason: "selected monitor disconnected")
+                    } else {
+                        self.sendMonitors(to: session)
+                    }
+                }
+            }
             watchdog = Task { [weak self] in
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .seconds(2)) } catch { return }
@@ -157,6 +170,7 @@ public final class HostController {
     }
 
     public func stop() {
+        monitorChanges?.cancel(); monitorChanges = nil
         listener?.cancel(); listener = nil; watchdog?.cancel()
         access.cancelInvitation()
         for id in Array(connections.keys) { closeConnection(id) }
@@ -177,6 +191,7 @@ public final class HostController {
         interruptNextCaptureStart = false
         #endif
         resizeTask?.cancel(); resizeTask = nil; pendingResize = nil
+        switchingMonitor = false
         currentDesktop = nil; streamMode = nil; lastResizeRevision = 0
         currentDesktopRevision = 0; currentDesktopAccepted = true
         deferredInput.removeAll(); replayingInput = false
@@ -251,6 +266,9 @@ public final class HostController {
         case .input:
             guard authorized(session), channel === session.channel, activeAllowsControl, inputAllowed,
                   let event = try? JSONDecoder().decode(InputEvent.self, from: packet.payload), event.isValid else { return }
+            guard streamMode != .control || event.kind == .releaseAll || CGDisplayIsActive(activeDisplayID) != 0 else {
+                closeConnection(session.id, reason: "input monitor disconnected"); return
+            }
             guard event.kind != .relativeMove || streamMode == .trackpad else { return }
             if event.kind == .releaseAll { nativeTouch.releaseContacts() }
             if captureRecoveryTask != nil {
@@ -286,12 +304,18 @@ public final class HostController {
                   let frame = try? JSONDecoder().decode(NativeTouchFrame.self, from: packet.payload), frame.isValid else {
                 closeConnection(session.id); return
             }
-            guard canReceiveInput else { return }
+            guard canReceiveInput, CGDisplayIsActive(activeDisplayID) != 0 else { return }
             let beginsGesture = !nativeTouch.hasContacts
             if nativeTouch.receive(frame), let contact = frame.contacts.first {
                 input.noteNativeTouch(contact, selectTarget: beginsGesture)
                 receivedInputCount += 1; lastInputKind = "nativeTouch"
             }
+        case .selectMonitor:
+            guard authorized(session), channel === session.channel, streamMode == .control, virtual == nil,
+                  let id = try? JSONDecoder().decode(UInt32.self, from: packet.payload) else {
+                closeConnection(session.id); return
+            }
+            await selectMonitor(id, for: session)
         case .resizeDesktop:
             guard authorized(session), channel === session.channel, streamMode == .extend, currentDesktop != nil,
                   virtual != nil, let request = try? JSONDecoder().decode(DesktopResizeRequest.self, from: packet.payload),
@@ -499,7 +523,10 @@ public final class HostController {
             guard pipelineIsCurrent(transport, generation: generation) else { return }
             status = hello.mode == .extend ? "Sharing temporary display" : "Sharing existing display"
             if let desktop { transport.send(.desktopState, object: DesktopState(revision: 0, desktop: desktop, ready: true, accepted: true, message: "Connected")) }
-            if let session = connection(for: transport) { startResizeWorker(session) }
+            if let session = connection(for: transport) {
+                if hello.mode == .control, virtual == nil { sendMonitors(to: session) }
+                startResizeWorker(session)
+            }
         } catch {
             guard pipelineIsCurrent(transport, generation: generation) else { return }
             let failure = CaptureFailure(error)
@@ -509,6 +536,56 @@ public final class HostController {
             }
             transport.send(.status, object: HostStatus(capabilities: capabilities, message: error.localizedDescription))
             closeTransport(transport, gracefully: true); status = error.localizedDescription
+        }
+    }
+
+    private func sendMonitors(to session: HostConnection, completed: Bool = false, restarted: Bool = false) {
+        var update = HostStatus(capabilities: mediaCapabilities, message: "Connected",
+                                captureRestarting: restarted ? false : nil)
+        update.monitorSelectionFinished = completed ? true : nil
+        update.monitors = MacMonitors.available
+        update.activeMonitor = activeDisplayID
+        session.channel.send(.status, object: update)
+    }
+
+    private func selectMonitor(_ id: UInt32, for session: HostConnection) async {
+        guard !starting, captureRecoveryTask == nil, canReceiveInput,
+              id != activeDisplayID, let target = MacMonitors.available.first(where: { $0.id == id }) else {
+            sendMonitors(to: session, completed: true)
+            return
+        }
+        switchingMonitor = true
+        canReceiveInput = false
+        starting = true
+        input.releaseAll()
+        nativeTouch.suspend()
+        session.renewReconfiguration()
+        invalidatePipeline()
+        let generation = pipelineGeneration
+        sendCaptureStatus(session, restarting: true)
+        await retirePipeline()
+        await nativeTouch.waitForRelease()
+        guard pipelineIsCurrent(session.channel, generation: generation), authorized(session) else { return }
+        do {
+            let size = StreamDimensions.forSource(width: target.width, height: target.height, quality: streamQuality)
+            try await startPipeline(displayID: id, width: size.width, height: size.height, desktop: nil,
+                                    transport: session.channel, generation: generation)
+            guard let pipeline, let deadline = session.reconfiguringUntil else { throw CancellationError() }
+            try await pipeline.waitForFirstFrame(until: deadline)
+            guard pipelineIsCurrent(session.channel, generation: generation), authorized(session) else { return }
+            guard CGDisplayIsActive(id) != 0 else { throw CancellationError() }
+            activeDisplayID = id
+            input.displayID = id
+            starting = false
+            canReceiveInput = true
+            await nativeTouch.resume(displayID: id)
+            guard pipelineIsCurrent(session.channel, generation: generation), authorized(session) else { return }
+            switchingMonitor = false
+            session.reconfiguringUntil = nil
+            sendMonitors(to: session, completed: true, restarted: true)
+        } catch {
+            guard pipelineIsCurrent(session.channel, generation: generation) else { return }
+            closeConnection(session.id, reason: "monitor switch failed")
         }
     }
 
@@ -698,6 +775,10 @@ public final class HostController {
     private func captureFailed(_ failure: CaptureFailure, transport: SecureChannel, generation: UInt64) {
         guard pipelineIsCurrent(transport, generation: generation),
               let session = connection(for: transport), authorized(session) else { return }
+        if switchingMonitor {
+            closeConnection(session.id, reason: "selected monitor capture failed")
+            return
+        }
         trace("capture failed generation=\(generation) domain=\(failure.domain) code=\(failure.code)")
         refreshPermissions()
         if !captureAllowed || failure.requiresUserAction {

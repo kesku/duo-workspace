@@ -7,6 +7,7 @@ public enum MessageKind: UInt8, Sendable {
     case fileTransfer
     case nativeTouchControl, nativeTouchStatus, nativeTouchFrame
     case microphoneControl, microphoneStatus, microphoneFrame
+    case selectMonitor
 }
 public struct Packet: Sendable {
     public var kind: MessageKind

@@ -87,6 +87,57 @@ struct ClientSecurityReviewTests {
         #expect(!model.canSendInput && !model.input.isDragging)
     }
 
+    @Test func switchingMonitorsReleasesInputUntilTheNewPictureIsReady() async throws {
+        let harness = try ReviewServer()
+        defer { harness.stop() }
+        var inventory = HostStatus(capabilities: Capabilities(canCapture: true, canControl: true, canCreateDisplay: false),
+                                   message: "Connected")
+        inventory.activeMonitor = 1
+        inventory.monitors = [MacMonitor(id: 1, name: "Main", width: 1600, height: 900),
+                              MacMonitor(id: 2, name: "External", width: 1920, height: 1080)]
+        let first = inventory
+        var requested: UInt32?
+        harness.respond = { packet, channel in
+            switch packet.kind {
+            case .authorize:
+                channel.send(.authorization, object: AuthorizationResult(.approved, message: "Approved"))
+            case .hello:
+                channel.send(.status, object: first)
+                RecoveryVideoFixture.send(to: channel)
+            case .selectMonitor:
+                requested = try? JSONDecoder().decode(UInt32.self, from: packet.payload)
+            default: break
+            }
+        }
+        try await eventually { harness.port != nil }
+        let credentials = try ReviewCredentials()
+        let profile = HostProfile(name: "Two monitors", address: "127.0.0.1", port: try #require(harness.port))
+        credentials.hosts[profile.id] = HostCredential(publicKeyPin: harness.identity.publicKeyPin)
+        let suite = "MonitorTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = SessionModel(defaults: defaults, credentials: credentials)
+        defer { model.disconnect() }
+        model.connect(profile, mode: .control)
+        try await eventually { model.canSendInput }
+        model.input.beginDrag()
+        model.selectMonitor(2)
+        #expect(!model.canSendInput && !model.input.isDragging)
+        try await eventually { requested == 2 && harness.inputs.last?.kind == .releaseAll }
+        let channel = try #require(harness.channels.last)
+        channel.send(.status, object: HostStatus(capabilities: inventory.capabilities, message: "Switching", captureRestarting: true))
+        try await eventually { model.state == .waitingForFrame }
+        RecoveryVideoFixture.send(to: channel)
+        try await eventually { model.video.receivedFrames == 2 }
+        #expect(!model.canSendInput)
+        inventory.activeMonitor = 2
+        inventory.captureRestarting = false
+        inventory.monitorSelectionFinished = true
+        channel.send(.status, object: inventory)
+        try await eventually { model.canSendInput && model.activeMonitor == 2 }
+        #expect(harness.packets.count(where: { $0 == .hello }) == 1)
+    }
+
     @Test func captureRecoveryKeepsTheSessionAndPausesInputUntilVideoIsReady() async throws {
         let harness = try ReviewServer()
         defer { harness.stop() }
