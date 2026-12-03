@@ -36,7 +36,7 @@ The Mac desktop is video, so its controls aren't exposed to iPhone screen reader
 
 ## Connection address
 
-Pairing uses the address in the invitation. Choose Use a different address for another hostname or IP; the port is under Advanced. It still verifies the same Mac.
+Scan the invitation on your Mac or paste it into Pair Mac. Both use the invitation’s address. Choose Use a different address for another hostname or IP; the port is under Advanced. It still verifies the same Mac.
 
 For Tailscale, run it on both devices and use the Mac's Tailscale IP or MagicDNS name. Your tailnet must allow port 47991. Duo uses that connection directly and doesn't provide a relay.
 

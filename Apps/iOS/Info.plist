@@ -24,6 +24,8 @@
 	<array>
 		<string>_duoworkspace._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan the pairing invitation on your Mac.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to your paired Mac to show its screen and send your input.</string>
 	<key>NSMicrophoneUsageDescription</key>

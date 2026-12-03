@@ -13,6 +13,7 @@ struct PairingSection: View {
                 Text(host.access.message).foregroundStyle(.secondary)
                 Button("Retry Keychain access") { host.access.load() }.disabled(host.access.loading)
             } else if let invitation = host.access.invitation {
+                if let link = try? invitation.link() { InvitationQRCode(link: link) }
                 LabeledContent("Invitation expires") { Text(invitation.expiresAt, style: .time) }
                 Button(copied ? "Invitation copied" : "Copy invitation", systemImage: copied ? "checkmark" : "doc.on.doc") {
                     guard let link = try? invitation.link() else { return }
