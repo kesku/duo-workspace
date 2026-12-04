@@ -15,7 +15,10 @@ final class SessionModel {
     private(set) var supportsFileTransfer = false
     private(set) var trackpadReady = false
     var hasStartedWorkspace: Bool { display.mode.usesVideo ? hasVideo : trackpadReady }
-    var canSendInput: Bool { canControl && hasStartedWorkspace && state == .connected }
+    private(set) var monitors: [MacMonitor] = []
+    private(set) var activeMonitor: UInt32?
+    private(set) var pendingMonitor: UInt32?
+    var canSendInput: Bool { pendingMonitor == nil && canControl && hasStartedWorkspace && state == .connected }
     private(set) var hasVideo = false
     private(set) var roundTripMilliseconds: Double?
     private(set) var reconnectAttempt = 0
@@ -269,6 +272,11 @@ final class SessionModel {
             case .status:
                 guard sessionAuthorized else { throw IdentityError.invalidIdentity }
                 let status = try JSONDecoder().decode(HostStatus.self, from: packet.payload)
+                if display.mode == .control, let monitors = status.monitors {
+                    self.monitors = monitors
+                    activeMonitor = status.activeMonitor
+                    if status.monitorSelectionFinished == true { pendingMonitor = nil }
+                }
                 if !display.mode.usesVideo {
                     guard status.capabilities.canControl else { fail(status.message, retry: false); return }
                     canControl = true
@@ -388,6 +396,14 @@ final class SessionModel {
         }
     }
 
+    func selectMonitor(_ id: UInt32) {
+        guard let channel, sessionAuthorized, state == .connected, display.mode == .control,
+              pendingMonitor == nil, activeMonitor != id, monitors.contains(where: { $0.id == id }) else { return }
+        releaseInput()
+        pendingMonitor = id
+        channel.send(.selectMonitor, object: id)
+    }
+
     func reconnect() {
         guard active != nil else { return }
         retryTask?.cancel()
@@ -440,6 +456,9 @@ final class SessionModel {
     }
 
     private func closeTransport() {
+        monitors = []
+        activeMonitor = nil
+        pendingMonitor = nil
         display.resetTransport()
         restoringCapture = false; recoveryFrameReceived = false
         retryTask?.cancel()

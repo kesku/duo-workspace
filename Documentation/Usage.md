@@ -6,6 +6,8 @@ Control Mac shows the desktop and windows already open on your Mac. Use as Displ
 
 Choose **Trackpad only** under a saved Mac to use its pointer and keyboard without streaming video. It requires control access for this device and Accessibility permission for Duo Workspace Host.
 
+In Control Mac, choose Session → Monitor to switch between available monitors.
+
 The Mac must be logged in. Allow screen recording to see it, and Accessibility access to control it.
 
 ## Pointer and keyboard
