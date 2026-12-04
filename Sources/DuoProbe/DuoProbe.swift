@@ -7,7 +7,7 @@ import CoreMedia
 import DuoCore
 import DuoHost
 
-private func displays() -> [UInt32] {
+func displays() -> [UInt32] {
     var count: UInt32 = 0
     CGGetOnlineDisplayList(0, nil, &count)
     var identifiers = [UInt32](repeating: 0, count: Int(count))
@@ -23,7 +23,7 @@ private func clamshell() -> Bool? {
         kCFAllocatorDefault, 0)?.takeRetainedValue() as? Bool
 }
 
-private func report(_ values: [String: Any]) {
+func report(_ values: [String: Any]) {
     do {
         var data = try JSONSerialization.data(withJSONObject: values, options: [.sortedKeys])
         data.append(0x0a)
@@ -78,6 +78,11 @@ private struct DuoProbe {
     @MainActor
     static func main() async {
         let args = CommandLine.arguments
+        if args.contains("--identity-sample") {
+            do { try await DisplayIdentitySample.run(arguments: Array(args.dropFirst())) }
+            catch { report(["error": error.localizedDescription]); exit(1) }
+            return
+        }
         let before = displays()
         report(["stage": "preflight", "screenCapturePermission": CGPreflightScreenCaptureAccess(),
                 "inputPermission": AXIsProcessTrusted(), "virtualAPI": VirtualDisplayHandle.isAvailable,

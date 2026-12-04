@@ -68,3 +68,9 @@ The host bundles a Core Audio input-device installer. Choose **Install microphon
 `Scripts/build-microphone-driver.sh` builds the universal driver and installer. `Scripts/test-microphone-driver.sh` checks the driver with address and undefined-behavior sanitizers. The installed-device check is `Tests/DriverTests/MicrophoneDeviceCheck.c`.
 
 To uninstall, remove `DuoMicrophone.driver` from that HAL folder with administrator access and restart Mac audio or reboot.
+
+## Temporary display identity experiment
+
+With one Mac display active, run `Scripts/test-display-identity.sh`. It creates two disposable client serials, places their test displays on opposite sides of the main screen and alternates landscape and portrait sizes. Each subsequent attachment runs in a fresh probe process. The final two samples use the host's random-serial policy. The script opens its own test window and checks the original display layout after each removal.
+
+On macOS 27.3, both fixed serials recovered their distinct display UUIDs and positions after recreation. Both kept their UUID through resizing. The random-serial samples received different UUIDs. At removal the probe window's center was on the remaining screen. This run covered one login session, synthetic client identities and probe restarts. Persistence across logout, reboot and physical fold transitions still needs testing.

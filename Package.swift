@@ -27,7 +27,7 @@ let package = Package(
                 cSettings: [.unsafeFlags(bridgeWarningFlags)],
                 linkerSettings: [.linkedFramework("CoreAudio"), .linkedFramework("CoreFoundation")]),
         .target(name: "DuoHost", dependencies: ["DuoCore", "VirtualDisplayBridge", "DuoMicrophoneBridge"]),
-        .executableTarget(name: "DuoProbe", dependencies: ["DuoHost", "DuoCore"]),
+        .executableTarget(name: "DuoProbe", dependencies: ["DuoHost", "DuoCore", "VirtualDisplayBridge"]),
         .testTarget(name: "DuoCoreTests", dependencies: ["DuoCore"]),
         .testTarget(name: "DuoMediaTests", dependencies: ["DuoCore", "DuoHost", "DuoMicrophoneBridge"])
     ],

@@ -48,13 +48,17 @@ bool DuoApplyDisplaySize(void *handle, uint32_t width, uint32_t height, uint32_t
 }
 
 void *DuoCreateAdaptiveDisplay(uint32_t width, uint32_t height, uint32_t scale, uint32_t *displayID) {
-    if (!displayID || !DuoSizeValid(width, height, scale) || !DuoVirtualDisplayAvailable() || !NSThread.isMainThread) return NULL;
+    return DuoCreateDisplayWithSerial(width, height, scale, arc4random_uniform(UINT32_MAX - 1) + 1, displayID);
+}
+
+void *DuoCreateDisplayWithSerial(uint32_t width, uint32_t height, uint32_t scale, uint32_t serial, uint32_t *displayID) {
+    if (!serial || !displayID || !DuoSizeValid(width, height, scale) || !DuoVirtualDisplayAvailable() || !NSThread.isMainThread) return NULL;
     @autoreleasepool { @try {
         DuoDisplayDescriptor *d = [[NSClassFromString(@"CGVirtualDisplayDescriptor") alloc] init];
         d.name = @"Duo Workspace (temporary)";
         // Capacity is fixed at creation; both axes must allow later rotation.
         d.maxPixelsWide = 4096; d.maxPixelsHigh = 4096;
-        d.vendorID = 0x4455; d.productID = 1; d.serialNum = arc4random_uniform(UINT32_MAX - 1) + 1;
+        d.vendorID = 0x4455; d.productID = 1; d.serialNum = serial;
         d.sizeInMillimeters = CGSizeMake(220, 140); d.queue = dispatch_get_main_queue();
         DuoDisplayOwner *owner = [DuoDisplayOwner new];
         owner.display = [[NSClassFromString(@"CGVirtualDisplay") alloc] initWithDescriptor:d];
