@@ -4,6 +4,8 @@ import DuoCore
 
 @MainActor @Observable
 final class SessionDisplay {
+    var zoom = DesktopZoom()
+    var adjustingZoom = false
     private(set) var mode: WorkspaceMode = .control
     private(set) var quality: StreamQuality = .balanced
     private(set) var qualityLimitedByHost = false
@@ -82,7 +84,13 @@ final class SessionDisplay {
         reportLayoutDiagnostic("reply revision=\(update.revision) desktop=\(update.desktop.width)x\(update.desktop.height) scale=\(update.desktop.scale) ready=\(update.ready) accepted=\(update.accepted)")
     }
 
+    func resetZoom() {
+        zoom = DesktopZoom()
+        adjustingZoom = false
+    }
+
     func resetTransport() {
+        resetZoom()
         transportGeneration &+= 1
         viewportTask?.cancel(); viewportTask = nil
         helloTask?.cancel(); helloTask = nil
