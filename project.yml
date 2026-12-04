@@ -37,6 +37,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSLocalNetworkUsageDescription: Connect to your paired Mac to show its screen and send your input.
+        NSCameraUsageDescription: Scan the pairing invitation on your Mac.
         NSMicrophoneUsageDescription: Send your microphone audio to your paired Mac when you turn on Duo Microphone.
         NSBonjourServices: [_duoworkspace._tcp]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

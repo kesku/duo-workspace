@@ -34,8 +34,8 @@ Automatic sizing follows the available workspace. Fixed shapes, including 16:9 a
 ## Build and connect
 
 1. Build both apps with Xcode 27.3 using the [build guide](Documentation/Development.md). Local host signing is automatic.
-2. Open **Duo Workspace Host**. Allow screen recording and Accessibility, start sharing, then create and copy an invitation.
-3. Choose **Add Mac**, paste the invitation and select **Pair**. Compare the six-digit codes and approve on the Mac only if they match.
+2. Open **Duo Workspace Host**. Allow screen recording and Accessibility, start sharing, then create an invitation.
+3. Choose **Add Mac**, scan or paste the invitation and select **Pair**. Compare the six-digit codes and approve on the Mac only if they match.
 
 Each device needs its own approval. Connections use TLS 1.3, and the Mac can revoke a device's access at any time.
 

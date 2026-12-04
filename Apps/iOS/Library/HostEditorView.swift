@@ -26,12 +26,13 @@ struct HostEditorView: View {
         NavigationStack {
             Form {
                 Section {
+                    InvitationScanButton { invitation = $0 }
                     SecureField(host == nil ? "Pairing invitation" : "New pairing invitation", text: $invitation)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     PasteButton(payloadType: String.self) { values in invitation = values.first ?? "" }
                         .labelStyle(.titleAndIcon)
                 } header: { Text("Pairing") }
-                footer: { Text("Paste an invitation from Duo Workspace Host on your Mac. Then compare the codes and approve there. Invitations expire after five minutes.") }
+                footer: { Text("Scan or paste the five-minute invitation from Duo Workspace Host. Compare the codes and approve on your Mac.") }
                 Section("Mac") {
                     TextField(host == nil ? "Mac name (optional)" : "Mac name", text: $name).textContentType(.nickname)
                     if host == nil || !invitation.isEmpty {
