@@ -6,6 +6,42 @@ import DuoCore
 
 @MainActor
 struct ClientSecurityReviewTests {
+    @Test func pairingFallsBackAndRemembersTheApprovedRoute() async throws {
+        let server = try ReviewServer()
+        defer { server.stop() }
+        server.respond = { packet, channel in
+            if packet.kind == .authorize {
+                var result = AuthorizationResult(.approved, message: "Approved")
+                result.supportsFileTransfer = true
+                channel.send(.authorization, object: result)
+            } else if packet.kind == .hello {
+                channel.send(.status, object: HostStatus(capabilities: Capabilities(canCapture: true, canControl: true, canCreateDisplay: true), message: "Connected"))
+                RecoveryVideoFixture.send(to: channel)
+            }
+        }
+        try await eventually { server.port != nil }
+        let invitation = try PairingInvitation(name: "Two routes", address: "127.0.0.2", port: #require(server.port),
+                                               hostPin: server.identity.publicKeyPin, alternateAddress: "127.0.0.1")
+        let suite = "RouteFallback.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let credentials = try ReviewCredentials()
+        let model = SessionModel(defaults: defaults, credentials: credentials)
+        defer { model.disconnect() }
+        try model.pair(PairingInvitation.parse(invitation.link()))
+        try await eventually { model.canSendInput }
+        #expect(model.connectionAddress == "127.0.0.1")
+        model.files.connect()
+        try await eventually { model.files.ready }
+        model.disconnect()
+        let saved = try #require(HostLibrary(defaults: defaults, credentials: credentials).hosts.first)
+        #expect(saved.connectionAddresses == ["127.0.0.1", "127.0.0.2"])
+        #expect(credentials.hosts[saved.id]?.publicKeyPin == invitation.hostPin)
+        model.connect(saved)
+        #expect(model.connectionAddress == "127.0.0.1")
+        try await eventually { model.canSendInput }
+    }
+
     @Test func pairingAddressOverrideUsesNewRouteAndKeepsInvitedIdentity() async throws {
         let harness = try ReviewServer()
         defer { harness.stop() }
@@ -264,7 +300,8 @@ struct ClientSecurityReviewTests {
         defer { harness.stop() }
         try await eventually { harness.port != nil }
         let credentials = try ReviewCredentials()
-        let profile = HostProfile(name: "Wrong pin test", address: "127.0.0.1", port: try #require(harness.port))
+        var profile = HostProfile(name: "Wrong pin test", address: "127.0.0.1", port: try #require(harness.port))
+        profile.alternateAddress = "localhost"
         credentials.hosts[profile.id] = HostCredential(publicKeyPin: try LocalIdentity().publicKeyPin)
         let name = "DuoSecurityTest.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
@@ -277,6 +314,7 @@ struct ClientSecurityReviewTests {
         #expect(model.reconnectAttempt == 0)
         #expect(!model.canControl && !model.hasVideo)
         #expect(harness.packets.isEmpty)
+        #expect(harness.channels.count == 1)
     }
 
     @Test(arguments: [false, true]) func statusBeforeApprovalCannotEnableControls(captureRestarting: Bool) async throws {

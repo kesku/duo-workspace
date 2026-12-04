@@ -1,4 +1,5 @@
 import SwiftUI
+import SystemConfiguration
 import DuoHost
 
 struct PairingSection: View {
@@ -28,8 +29,10 @@ struct PairingSection: View {
                 Button("Create invitation", systemImage: "plus.circle") {
                     copied = false
                     let entered = address.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let localName = SCDynamicStoreCopyLocalHostName(nil) as String?
                     host.access.makeInvitation(name: Host.current().localizedName ?? "My Mac",
-                                               address: entered.isEmpty ? ProcessInfo.processInfo.hostName : entered)
+                                               address: entered.isEmpty ? ProcessInfo.processInfo.hostName : entered,
+                                               alternateAddress: localName.map { $0 + ".local" })
                 }.disabled(!host.sharing)
                 if !host.sharing { Text("Start sharing to pair a device.").font(.caption).foregroundStyle(.secondary) }
             }

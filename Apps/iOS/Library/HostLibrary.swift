@@ -15,7 +15,7 @@ final class HostLibrary {
             .flatMap { try? JSONDecoder().decode([HostProfile].self, from: $0) } ?? []
     }
 
-    func update(id: UUID, name: String, address: String, port: UInt16, mode: WorkspaceMode) throws {
+    func update(id: UUID, name: String, address: String, port: UInt16, mode: WorkspaceMode, alternateAddress: String? = nil) throws {
         guard let address = HostAddress.normalized(address), port != 0 else { throw HostFormError.address }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 80 else { throw HostFormError.name }
@@ -23,8 +23,28 @@ final class HostLibrary {
         var updated = hosts
         updated[index].name = name
         updated[index].address = address
+        updated[index].alternateAddress = try Self.alternate(alternateAddress, primary: address)
+        if let last = updated[index].lastSuccessfulAddress,
+           updated[index].port != port || !updated[index].connectionAddresses.contains(last) {
+            updated[index].lastSuccessfulAddress = nil
+        }
         updated[index].port = port
         updated[index].mode = mode
+        try store(updated)
+    }
+
+    nonisolated static func alternate(_ input: String?, primary: String) throws -> String? {
+        guard let input, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        guard let address = HostAddress.normalized(input) else { throw HostFormError.address }
+        return address == primary ? nil : address
+    }
+
+    func rememberRoute(_ address: String, for id: UUID) throws {
+        guard let i = hosts.firstIndex(where: { $0.id == id }),
+              hosts[i].alternateAddress != nil, hosts[i].connectionAddresses.contains(address),
+              hosts[i].lastSuccessfulAddress != address else { return }
+        var updated = hosts
+        updated[i].lastSuccessfulAddress = address
         try store(updated)
     }
 

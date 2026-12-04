@@ -6,15 +6,20 @@ public struct PairingInvitation: Codable, Equatable, Sendable {
     public var version = 2
     public let name: String
     public private(set) var address: String
+    public private(set) var alternateAddress: String?
     public private(set) var port: UInt16
     public let hostPin: Data
     public let token: Data
     public let expiresAt: Date
 
-    public init(name: String, address: String, port: UInt16 = 47991, hostPin: Data, now: Date = Date()) throws {
+    public init(name: String, address: String, port: UInt16 = 47991, hostPin: Data, alternateAddress: String? = nil, now: Date = Date()) throws {
         guard let address = HostAddress.normalized(address), hostPin.count == 32, port != 0,
               DeviceDisplayName.isValid(String(name.prefix(80))) else { throw IdentityError.invalidInvitation }
         self.name = String(name.prefix(80)); self.address = address; self.port = port; self.hostPin = hostPin
+        if let alternateAddress {
+            guard let normalized = HostAddress.normalized(alternateAddress) else { throw IdentityError.invalidInvitation }
+            self.alternateAddress = normalized == address ? nil : normalized
+        }
         token = try SecureRandom.bytes(count: 32); expiresAt = now.addingTimeInterval(Self.lifetime)
     }
 
@@ -28,6 +33,7 @@ public struct PairingInvitation: Codable, Equatable, Sendable {
     public func overridingAddress(_ address: String, port: UInt16? = nil) throws -> Self {
         guard let address = HostAddress.normalized(address), port != 0 else { throw IdentityError.invalidInvitation }
         var result = self
+        if port != nil && port != self.port || result.alternateAddress == address { result.alternateAddress = nil }
         result.address = address
         result.port = port ?? self.port
         return result
@@ -44,6 +50,7 @@ public struct PairingInvitation: Codable, Equatable, Sendable {
         guard let data = Data(base64Encoded: encoded), let value = try? JSONDecoder().decode(Self.self, from: data),
               value.version == 2, value.hostPin.count == 32, value.token.count == 32,
               value.port != 0, HostAddress.normalized(value.address) == value.address,
+              value.alternateAddress.map({ HostAddress.normalized($0) == $0 && $0 != value.address }) ?? true,
               DeviceDisplayName.isValid(value.name) else { throw IdentityError.invalidInvitation }
         guard value.expiresAt > now, value.expiresAt.timeIntervalSince(now) <= 2 * Self.lifetime else { throw IdentityError.expiredInvitation }
         return value

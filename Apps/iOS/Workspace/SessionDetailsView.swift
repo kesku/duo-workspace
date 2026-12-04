@@ -70,7 +70,7 @@ struct SessionDetailsView: View {
                     LabeledContent("Input", value: model.canControl ? "Enabled" : "View only")
                 }
                 Section("Connection") {
-                    LabeledContent("Address", value: model.active?.address ?? "")
+                    LabeledContent("Address", value: model.connectionAddress ?? model.active?.address ?? "")
                     if model.video.width > 0 {
                         LabeledContent("Picture", value: "\(model.video.width) × \(model.video.height)")
                         LabeledContent("Picture quality") { StreamQualityLabel(quality: model.display.quality) }

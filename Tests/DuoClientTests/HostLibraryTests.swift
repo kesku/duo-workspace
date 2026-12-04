@@ -11,7 +11,9 @@ struct HostLibraryTests {
         defer { defaults.removePersistentDomain(forName: name) }
         let credentials = LibraryCredentials()
         let library = HostLibrary(defaults: defaults, credentials: credentials)
-        let host = HostProfile(name: "Mac", address: "old.local")
+        var host = HostProfile(name: "Mac", address: "old.local")
+        host.alternateAddress = "away.example"
+        host.lastSuccessfulAddress = host.alternateAddress
         let pin = Data(repeating: 7, count: 32)
         try library.approve(host, pin: pin)
         credentials.rejectWrites = true
@@ -21,6 +23,8 @@ struct HostLibraryTests {
         #expect(reopened.hosts.first?.id == host.id)
         #expect(reopened.hosts.first?.address == "new.local")
         #expect(reopened.hosts.first?.mode == .extend)
+        #expect(reopened.hosts.first?.lastSuccessfulAddress == nil)
+        #expect(reopened.hosts.first?.connectionAddresses == ["new.local"])
         #expect(throws: LibraryCredentials.Failure.self) { try library.remove(host) }
         #expect(library.hosts.count == 1)
         #expect(HostLibrary(defaults: defaults, credentials: credentials).hosts.count == 1)

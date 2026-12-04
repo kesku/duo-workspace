@@ -7,6 +7,8 @@ import DuoCore
 @MainActor @Observable
 final class SessionModel {
     private(set) var state: SessionState = .disconnected
+    private(set) var connectionAddress: String?
+    @ObservationIgnored private var nextAddress: String?
     private(set) var active: HostProfile?
     private(set) var message = ""
     private(set) var canControl = false
@@ -31,8 +33,8 @@ final class SessionModel {
     @ObservationIgnored private var sessionAuthorized = false
     @ObservationIgnored private var preparedPair: PairingPlan?
 
-    func preparePairing(_ invitation: PairingInvitation, name: String?, mode: WorkspaceMode, replacing id: UUID?) throws {
-        preparedPair = try PairingPlan(invitation, name: name, mode: mode, replacing: id)
+    func preparePairing(_ invitation: PairingInvitation, name: String?, mode: WorkspaceMode, replacing id: UUID?, alternateAddress: String? = nil) throws {
+        preparedPair = try PairingPlan(invitation, name: name, mode: mode, replacing: id, alternateAddress: alternateAddress)
     }
 
     func startPreparedPairing() {
@@ -130,7 +132,15 @@ final class SessionModel {
 
     private func startConnection() {
         guard let host = active else { return }
+        let routes = host.connectionAddresses
+        startConnection(to: routes[0], alternate: routes.dropFirst().first)
+    }
+
+    private func startConnection(to address: String, alternate: String? = nil) {
+        guard let host = active else { return }
         closeTransport()
+        connectionAddress = address
+        nextAddress = alternate
         state = reconnectAttempt > 0 ? .reconnecting : .connecting
         message = reconnectAttempt > 0 ? "Reconnecting to your Mac…" : "Connecting to your Mac…"
         video.beginConnection()
@@ -143,7 +153,7 @@ final class SessionModel {
             }
             let identity = try credentials.identity()
             guard let port = NWEndpoint.Port(rawValue: host.port) else { throw HostFormError.address }
-            let connection = NWConnection(host: NWEndpoint.Host(host.address), port: port, using: try SecureParameters.client(identity: identity, hostPin: pin))
+            let connection = NWConnection(host: NWEndpoint.Host(address), port: port, using: try SecureParameters.client(identity: identity, hostPin: pin))
             let transport = SecureChannel(connection)
             channel = transport
             health = ConnectionHealth(now: uptime())
@@ -153,6 +163,7 @@ final class SessionModel {
                     self.fail("Couldn't verify this Mac's identity.", retry: false)
                     return
                 }
+                self.nextAddress = nil
                 self.state = .authenticating
                 self.message = "Verifying this device…"
                 guard let code = transport.pairingVerificationCode(hostPin: pin, devicePin: identity.publicKeyPin) else {
@@ -168,6 +179,7 @@ final class SessionModel {
             transport.onFailure = { [weak self, weak transport] _ in
                 Task { @MainActor in
                     guard let self, let transport, self.channel === transport else { return }
+                    if let next = self.nextAddress { self.startConnection(to: next); return }
                     self.fail("Your Mac isn't responding. Check that it's awake and sharing.", retry: self.pairing == nil)
                 }
             }
@@ -194,8 +206,11 @@ final class SessionModel {
                     awaitingApproval = true
                     message = result.message
                 case .approved:
-                    guard !sessionAuthorized, active != nil else { throw IdentityError.invalidIdentity }
-                    if let pairing { try library.approve(pairing.host, pin: pairing.invitation.hostPin) }
+                    guard !sessionAuthorized, var host = active, let address = connectionAddress else { throw IdentityError.invalidIdentity }
+                    if host.alternateAddress != nil { host.lastSuccessfulAddress = address }
+                    if let pairing { try library.approve(host, pin: pairing.invitation.hostPin) }
+                    else { try library.rememberRoute(address, for: host.id) }
+                    active = host
                     if !display.mode.usesVideo, result.supportsTrackpadOnly != true {
                         fail("Update Duo Workspace Host on your Mac to use Trackpad only.", retry: false)
                         return
@@ -222,9 +237,9 @@ final class SessionModel {
                     microphone.connected(supported: result.supportsMicrophone == true)
                     files.makeChannel = { [weak self] in
                         guard let self, self.sessionAuthorized, self.supportsFileTransfer,
-                              let host = self.active, let pin = try self.credentials.host(host.id)?.publicKeyPin,
+                              let address = self.connectionAddress, let host = self.active, let pin = try self.credentials.host(host.id)?.publicKeyPin,
                               let port = NWEndpoint.Port(rawValue: host.port) else { throw IdentityError.invalidIdentity }
-                        return SecureChannel(NWConnection(host: NWEndpoint.Host(host.address), port: port,
+                        return SecureChannel(NWConnection(host: NWEndpoint.Host(address), port: port,
                             using: try SecureParameters.client(identity: self.credentials.identity(), hostPin: pin)),
                             maximumIncomingPayload: 128 * 1024)
                     }
@@ -360,6 +375,10 @@ final class SessionModel {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard let self, let transport = self.channel, var health = self.health else { return }
                 let now = self.uptime()
+                if let alternate = self.nextAddress, now - health.startedAt >= 4 {
+                    self.startConnection(to: alternate)
+                    return
+                }
                 if health.isExpired(now: now) {
                     self.fail("Your Mac didn't respond. Check its connection and try again.", retry: self.pairing == nil)
                     return
@@ -457,6 +476,7 @@ final class SessionModel {
     }
 
     private func closeTransport() {
+        connectionAddress = nil; nextAddress = nil
         monitors = []
         activeMonitor = nil
         pendingMonitor = nil

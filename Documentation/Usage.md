@@ -40,6 +40,8 @@ The Mac desktop is video, so its controls aren't exposed to iPhone screen reader
 
 Scan the invitation on your Mac or paste it into Pair Mac. Both use the invitation’s address. Choose Use a different address for another hostname or IP; the port is under Advanced. It still verifies the same Mac.
 
+Invitations include the Mac’s Bonjour name when it differs from the primary address. In Pair Mac or Edit Mac, open Advanced to add an alternate hostname or IP on the same port. Duo tries the last approved address first. If it cannot connect, it tries the other address with the same saved Mac identity. Session shows the address in use.
+
 For Tailscale, run it on both devices and use the Mac's Tailscale IP or MagicDNS name. Your tailnet must allow port 47991. Duo uses that connection directly and doesn't provide a relay.
 
 ## Desktop shape and size

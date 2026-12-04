@@ -7,6 +7,7 @@ struct HostEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var address: String
+    @State private var alternateAddress: String
     @State private var port: String
     @State private var mode: WorkspaceMode
     @State private var invitation = ""
@@ -18,6 +19,7 @@ struct HostEditorView: View {
         self.model = model; self.host = host
         _name = State(initialValue: host?.name ?? "")
         _address = State(initialValue: host?.address ?? "")
+        _alternateAddress = State(initialValue: host?.alternateAddress ?? "")
         _port = State(initialValue: String(host?.port ?? 47991))
         _mode = State(initialValue: host?.mode ?? .control)
     }
@@ -52,11 +54,16 @@ struct HostEditorView: View {
                         }
                     }
                 }
-                if (host != nil && invitation.isEmpty) || customAddress {
+                Section {
                     DisclosureGroup("Advanced") {
+                        TextField("Alternate hostname or IP (optional)", text: $alternateAddress)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                            .accessibilityIdentifier("pairing.alternateAddress")
                         if host == nil || !invitation.isEmpty {
-                            TextField("Port", text: $pairingPort, prompt: Text("Use invitation port"))
-                                .keyboardType(.numberPad)
+                            if customAddress {
+                                TextField("Port", text: $pairingPort, prompt: Text("Use invitation port"))
+                                    .keyboardType(.numberPad)
+                            }
                         } else { TextField("Port", text: $port).keyboardType(.numberPad) }
                     }
                 }
@@ -86,10 +93,10 @@ struct HostEditorView: View {
                     guard let resolvedPort, resolvedPort > 0, HostAddress.normalized(address) != nil else { throw HostFormError.address }
                     parsed = try parsed.overridingAddress(address, port: resolvedPort)
                 }
-                try model.preparePairing(parsed, name: name.isEmpty ? nil : name, mode: mode, replacing: host?.id)
+                try model.preparePairing(parsed, name: name.isEmpty ? nil : name, mode: mode, replacing: host?.id, alternateAddress: alternateAddress)
             } else {
                 guard let host, let port = UInt16(port), port > 0 else { throw HostFormError.address }
-                try model.library.update(id: host.id, name: name, address: address, port: port, mode: mode)
+                try model.library.update(id: host.id, name: name, address: address, port: port, mode: mode, alternateAddress: alternateAddress)
             }
             invitation = ""
             dismiss()

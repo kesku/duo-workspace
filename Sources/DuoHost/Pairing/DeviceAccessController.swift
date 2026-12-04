@@ -101,10 +101,10 @@ public final class DeviceAccessController {
         return (loaded, denied)
     }
 
-    public func makeInvitation(name: String, address: String) {
+    public func makeInvitation(name: String, address: String, alternateAddress: String? = nil) {
         guard isReady, let identity else { return }
         do {
-            let invitation = try PairingInvitation(name: name, address: address, hostPin: identity.publicKeyPin)
+            let invitation = try PairingInvitation(name: name, address: address, hostPin: identity.publicKeyPin, alternateAddress: alternateAddress)
             activeInvitation = ActiveInvitation(value: invitation, uptime: uptime())
             message = "Valid for five minutes and one device."
             expiryTask?.cancel()
